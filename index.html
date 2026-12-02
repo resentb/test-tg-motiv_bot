@@ -145,8 +145,19 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
   </section>
 
   <section id="s4" hidden>
-    <div class="res" style="margin-top:22px"><h2>Друзья</h2><p>Пригласи 3 друзей по своей ссылке — это первый шаг для получения звёзд. Друг попадёт в бота, а бот откроет это приложение.</p></div>
+    <div class="res" style="margin-top:22px"><h2>Друзья</h2><p>Пригласи 3 друзей по своей ссылке. Каждый друг должен перейти в бота, открыть это приложение и самостоятельно открыть бесплатный кейс FREE PACK. В зачёт попадут только друзья, у которых открытие кейса подтверждено сервером.</p></div>
     <div class="card"><div style="color:var(--mu);font-size:13px;margin-bottom:6px">Твоя ссылка</div><div class="ref" id="reflink"></div></div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px">
+        <strong>Приглашённые друзья</strong>
+        <span class="chip" id="refcount"><b>0 / 3</b> открыли кейс</span>
+      </div>
+      <div id="friendslist" style="display:grid;gap:10px">
+        <div style="color:var(--mu);font-size:13px">Загрузка списка друзей…</div>
+      </div>
+      <p class="fine" style="text-align:left">Друг засчитывается только после того, как откроет бесплатный кейс FREE PACK. Статус подтверждается сервером.</p>
+      <button class="btn alt" id="refreshfriends" type="button" style="margin-top:12px">Обновить список</button>
+    </div>
     <div class="btns"><button class="btn" id="copy2">Скопировать ссылку</button><button class="btn alt" id="share">Поделиться в Telegram</button></div>
     <p class="fine">Выполнение шагов проверяет менеджер.</p>
   </section>
@@ -175,8 +186,11 @@ const CFG={bot:'Dhdjwiskdk_bot',mgr:'https://t.me/RKOhustle',card:'https://t.me/
   wdText:'Добрый день, хочу вывести свои звезды с баланса',
   doneText:'Добрый день, выполнил(а) условия кейса, прошу проверить'};
 const STARS=[50,100,150,250,350,500];
-const STEPS=['Пригласить 3 друзей по своей ссылке (кнопка «Скопировать ссылку»).','Получить у менеджера персональную ссылку Альфа-Банка и оформить бесплатную карту (с 14 лет, по правилам банка).','Написать менеджеру в Telegram, чтобы получить звёзды.'];
+const STEPS=['Пригласить 3 друзей по своей ссылке. Каждый приглашённый друг обязан запустить бота и открыть этот же бесплатный кейс.','Получить у менеджера персональную ссылку Альфа-Банка и оформить бесплатную карту (с 14 лет, по правилам банка).','Написать менеджеру в Telegram, чтобы получить звёзды.'];
 const KEY='freepack_state_v3';
+// Серверный API должен проверять Telegram initData и учитывать приглашённых
+// только после подтверждённого открытия FREE PACK. Замените URL на адрес своего backend.
+const API_BASE='/api';
 const $=s=>document.querySelector(s);
 try{localStorage.removeItem('freepack_state_v1');localStorage.removeItem('freepack_state_v2')}catch(e){}
 
@@ -240,12 +254,73 @@ function openMgr(text){
   toast('Текст сообщения скопирован — вставьте его в чат, если он не подставился');
 }
 
+/* ===== Приглашённые друзья: только серверное подтверждение ===== */
+let referralStatus={friends:[],qualified_count:0,available:false};
+async function loadFriends(){
+  const list=$('#friendslist'),count=$('#refcount');
+  if(!list||!count)return;
+  list.innerHTML='<div style="color:var(--mu);font-size:13px">Загружаем список…</div>';
+  const initData=tg&&tg.initData;
+  if(!inTG||!initData){
+    list.innerHTML='<div style="color:var(--mu);font-size:13px">Откройте приложение через Telegram, чтобы увидеть подтверждённых друзей.</div>';
+    count.innerHTML='<b>— / 3</b> открыли кейс';
+    referralStatus={friends:[],qualified_count:0,available:false};
+    syncReferralRequirement();
+    return;
+  }
+  try{
+    const response=await fetch(API_BASE+'/referrals',{
+      method:'GET',
+      headers:{'Authorization':'tma '+initData,'Accept':'application/json'},
+      cache:'no-store'
+    });
+    if(!response.ok)throw new Error('HTTP '+response.status);
+    const data=await response.json();
+    const friends=Array.isArray(data.friends)?data.friends:[];
+    const qualified=Math.max(0,Number(data.qualified_count)||0);
+    referralStatus={friends,qualified_count:qualified,available:true};
+    count.innerHTML=`<b>${Math.min(qualified,3)} / 3</b> открыли кейс`;
+    list.innerHTML=friends.length?friends.map(f=>{
+      const title=f.username?'@'+escapeHTML(f.username):escapeHTML(f.first_name||'Друг');
+      const opened=!!f.case_opened;
+      const date=f.joined_at?new Date(f.joined_at).toLocaleDateString('ru-RU'):'';
+      return `<div style="display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px">
+        <div style="width:36px;height:36px;border-radius:50%;background:#29320f;display:grid;place-items:center;color:var(--lime);flex:none;font-weight:900">${(f.first_name||f.username||'Д').slice(0,1).toUpperCase()}</div>
+        <div style="min-width:0;flex:1"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</div><small style="color:var(--mu)">${date}</small></div>
+        <span style="font-size:12px;color:${opened?'var(--lime)':'var(--gold)'};white-space:nowrap">${opened?'✓ Кейс открыт':'Ожидает открытия'}</span>
+      </div>`;
+    }).join(''):'<div style="color:var(--mu);font-size:13px">Пока никто не приглашён. Отправьте свою ссылку друзьям.</div>';
+  }catch(e){
+    referralStatus={friends:[],qualified_count:0,available:false};
+    count.innerHTML='<b>— / 3</b> открыли кейс';
+    list.innerHTML='<div style="color:var(--mu);font-size:13px">Не удалось получить список. Проверьте подключение серверного API.</div>';
+  }
+  syncReferralRequirement();
+}
+function escapeHTML(value){
+  return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function syncReferralRequirement(){
+  const first=$('#steps input[data-i="0"]');
+  if(!first)return;
+  const qualified=referralStatus.available&&referralStatus.qualified_count>=3;
+  first.checked=!!qualified;
+  first.disabled=true;
+  if(st.checks)st.checks[0]=!!qualified;
+  save();
+  const done=$('#done');
+  if(done){
+    done.disabled=!qualified||!st.checks.slice(1).every(Boolean)||!!st.submitted;
+    done.textContent=st.submitted?'Ожидает проверки менеджером':'Я выполнил(а) все условия';
+  }
+}
+
 /* ===== Навигация ===== */
 function go(v){
   document.querySelectorAll('.nav button[data-v]').forEach(x=>{const a=x.dataset.v===v;x.classList.toggle('on',a);a?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current')});
   try{refresh()}catch(e){console.error(e)}
   if(v==='cases')return busy?show('s2'):show('s1');
-  if(v==='friends'){$('#reflink').textContent=refLink();return show('s4')}
+  if(v==='friends'){$('#reflink').textContent=refLink();show('s4');loadFriends();return}
   show('s5');
 }
 document.querySelectorAll('.nav button[data-v]').forEach(button=>{
@@ -286,8 +361,12 @@ function render3(){
   $('#prize3').textContent=`Ты выиграл: ${st.prize.n}!`;
   $('#steps').innerHTML=STEPS.map((t,i)=>`<li><label><input type="checkbox" data-i="${i}" ${st.checks[i]?'checked':''}><span>${t}</span></label></li>`).join('');
   const sync=()=>{const d=$('#done');d.disabled=!st.checks.every(Boolean)||!!st.submitted;d.textContent=st.submitted?'Ожидает проверки менеджером':'Я выполнил(а) все условия'};
-  document.querySelectorAll('#steps input').forEach(c=>c.onchange=()=>{st.checks[c.dataset.i]=c.checked;save();sync()});
+  document.querySelectorAll('#steps input').forEach(c=>{
+    if(c.dataset.i==='0'){c.disabled=true;return}
+    c.onchange=()=>{st.checks[c.dataset.i]=c.checked;save();sync()};
+  });
   sync();
+  syncReferralRequirement();
   $('#card').href=CFG.card;$('#mgr').href=CFG.mgr;
   tick();
 }
@@ -304,6 +383,7 @@ function tick(){
 /* ===== Кнопки ===== */
 $('#copy').onclick=$('#copy2').onclick=copyLink;
 $('#share').onclick=()=>openTG('https://t.me/share/url?url='+encodeURIComponent(refLink())+'&text='+encodeURIComponent('Забирай бесплатный кейс со звёздами!'));
+$('#refreshfriends').onclick=loadFriends;
 if(inTG)['card','mgr'].forEach(id=>$('#'+id).addEventListener('click',e=>{e.preventDefault();tg.openTelegramLink($('#'+id).href)}));
 $('#open').onclick=openCase;
 
