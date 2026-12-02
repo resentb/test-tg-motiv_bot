@@ -188,9 +188,15 @@ const CFG={bot:'Dhdjwiskdk_bot',mgr:'https://t.me/RKOhustle',card:'https://t.me/
 const STARS=[50,100,150,250,350,500];
 const STEPS=['Пригласить 3 друзей по своей ссылке. Каждый приглашённый друг обязан запустить бота и открыть этот же бесплатный кейс.','Получить у менеджера персональную ссылку Альфа-Банка и оформить бесплатную карту (с 14 лет, по правилам банка).','Написать менеджеру в Telegram, чтобы получить звёзды.'];
 const KEY='freepack_state_v3';
+// РЕЖИМ ТЕСТИРОВАНИЯ: очищать локальный прогресс при каждом запуске приложения.
+// Перед публикацией обязательно переключить на false.
+const TEST_RESET_ON_START=true;
 // Серверный API должен проверять Telegram initData и учитывать приглашённых
 // только после подтверждённого открытия FREE PACK. Замените URL на адрес своего backend.
 const API_BASE='/api';
+if(TEST_RESET_ON_START){
+  try{localStorage.removeItem(KEY)}catch(e){}
+}
 const $=s=>document.querySelector(s);
 try{localStorage.removeItem('freepack_state_v1');localStorage.removeItem('freepack_state_v2')}catch(e){}
 
