@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FREE PACK — бонусный кейс партнёра Альфа-Банка</title>
+<style>
+:root{--bg:#0a0517;--panel:#190f2e;--line:#33235a;--g:#39ff88;--gold:#ffc83d;--tx:#f5f1ff;--mu:#9d92c0;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit;margin:0}
+html{background:var(--bg)}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--tx);background:radial-gradient(120% 60% at 50% -10%,#3a1478 0%,var(--bg) 60%) no-repeat,var(--bg);min-height:100dvh;font-weight:700;line-height:1.35}
+#app{max-width:440px;margin:0 auto;padding:12px 16px 120px}
+[hidden]{display:none!important}
+.top{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:10px 14px}
+.ava{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--g),#7a3cff);display:grid;place-items:center;font-size:22px}
+.top .nm{font-weight:900;font-size:18px;flex:1}
+.bal{background:#0d0820;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:900;color:var(--gold)}
+h1,h2{font-weight:900;letter-spacing:-.01em}
+.center{text-align:center}
+.case{margin:26px auto 8px;width:210px;height:190px;position:relative;animation:fl 3.2s ease-in-out infinite}
+.case .box{position:absolute;inset:40px 0 0;border-radius:22px;background:linear-gradient(160deg,#8a4dff,#3a1478 70%);border:3px solid var(--gold);box-shadow:0 0 50px #7a3cff99,inset 0 0 30px #0006}
+.case .lid{position:absolute;left:-8px;right:-8px;top:18px;height:46px;border-radius:16px;background:linear-gradient(180deg,#ffd75e,#c68a10);border:3px solid #fff3;box-shadow:0 0 30px #ffc83d66}
+.case .lbl{position:absolute;inset:78px 0 0;display:grid;place-items:center;font-weight:900;font-size:30px;letter-spacing:.02em;color:var(--g);text-shadow:0 0 18px var(--g)}
+@keyframes fl{50%{transform:translateY(-8px)}}
+.terms{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px;margin:18px 0;font-size:14px;color:#d9d0f5}
+.terms h2{font-size:17px;color:var(--gold);margin-bottom:8px}
+.terms ul{padding-left:18px;display:grid;gap:7px}
+.btn{display:block;width:100%;border:0;border-radius:18px;padding:16px;font:inherit;font-weight:900;font-size:17px;text-align:center;text-decoration:none;cursor:pointer;color:#06210f;background:var(--g);box-shadow:0 0 26px #39ff8866}
+.btn:focus-visible,.nav button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn.alt{background:transparent;color:var(--g);border:2px solid var(--g);box-shadow:none}
+.btn.gold{background:var(--gold);color:#2b1c00;box-shadow:0 0 26px #ffc83d55}
+.fine{font-size:12px;color:var(--mu);margin-top:10px;text-align:center;font-weight:600}
+.win{position:relative;overflow:hidden;margin:26px -16px;height:150px;background:#0d0820;border-block:2px solid var(--line)}
+.win::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--gold);box-shadow:0 0 14px var(--gold)}
+#reel{display:flex;height:100%;align-items:center;will-change:transform}
+.cell{flex:0 0 110px;margin-right:10px;height:120px;border-radius:16px;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center;text-align:center;padding:8px 4px;font-size:12px}
+.cell b{font-size:36px}.cell em{font-style:normal;color:var(--gold)}
+.res{margin-top:6px}
+.res h2{font-size:26px;color:var(--g)}
+.res p{color:var(--mu);font-weight:600;margin:8px 0 18px}
+.steps{list-style:none;padding:0;display:grid;gap:10px;margin:14px 0}
+.steps label{display:flex;gap:12px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;font-size:15px}
+.steps input{width:22px;height:22px;accent-color:var(--g);flex:none;margin-top:1px}
+.btns{display:grid;gap:10px;margin:16px 0}
+.timer{text-align:center;background:#2a1a00;border:1px solid #6b4a00;color:var(--gold);border-radius:16px;padding:12px;font-weight:900}
+.nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--bg) 40%)}
+.nav div{display:flex;width:100%;max-width:416px;background:#150b29ee;border:1px solid var(--line);border-radius:26px;padding:6px;backdrop-filter:blur(8px)}
+.nav button{flex:1;background:none;border:0;color:var(--mu);font:inherit;font-size:11px;font-weight:800;padding:8px 2px;border-radius:18px;cursor:pointer}
+.nav button span{display:block;font-size:20px}
+.nav .on{color:var(--g);background:#39ff8818}
+#toast{position:fixed;left:50%;bottom:104px;transform:translate(-50%,20px);background:#fff;color:#111;padding:10px 16px;border-radius:14px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:5}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+@media (prefers-reduced-motion:reduce){.case{animation:none}}
+</style>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+<div id="app">
+  <div class="top"><div class="ava" aria-hidden="true">🎮</div><div class="nm">Игрок</div><div class="bal">0 ⭐</div></div>
+
+  <section id="s1">
+    <div class="case" aria-hidden="true"><div class="box"></div><div class="lid"></div><div class="lbl">FREE PACK</div></div>
+    <h1 class="center" style="font-size:24px">Бесплатный кейс</h1>
+    <div class="terms">
+      <h2>Условия — прочитайте до открытия</h2>
+      <ul>
+        <li>Кейс бесплатный. В нём звёзды ⭐ от 100 до 700, все варианты равновероятны. Других призов в ленте нет.</li>
+        <li>Звёзды начисляются после трёх шагов: пригласить 3 друзей, получить у менеджера персональную ссылку и оформить бесплатную карту Альфа-Банка, написать менеджеру. На это даётся 7 дней.</li>
+        <li>Мы партнёр банка и получаем от него вознаграждение за клиентов, оформивших карту. Часть вознаграждения мы передаём в виде призов.</li>
+        <li>Карта оформляется по правилам банка; до 18 лет — с ведома родителей. Не передавайте карту, коды из СМС и доступ в банк другим людям.</li>
+      </ul>
+    </div>
+    <button class="btn" id="open">ОТКРЫТЬ БЕСПЛАТНЫЙ КЕЙС</button>
+    <p class="fine">Нажимая кнопку, вы подтверждаете, что ознакомились с условиями выше.</p>
+  </section>
+
+  <section id="s2" hidden>
+    <h2 class="center" style="margin-top:26px;font-size:22px">Открываем кейс…</h2>
+    <div class="win" id="win"><div id="reel"></div></div>
+    <div class="res" id="res" hidden></div>
+  </section>
+
+  <section id="s3" hidden>
+    <div class="res" style="margin-top:22px">
+      <h2 id="prize3"></h2>
+      <p>Звёзды будут начислены после выполнения всех трёх шагов. Отметки ниже — для вас, проверку выполняет менеджер.</p>
+    </div>
+    <div class="timer" id="timer"></div>
+    <ul class="steps" id="steps"></ul>
+    <div class="btns">
+      <button class="btn" id="copy">Скопировать ссылку</button>
+      <a class="btn gold" id="card" target="_blank" rel="noopener">Оформить карту у партнёра</a>
+      <a class="btn alt" id="mgr" target="_blank" rel="noopener">Написать менеджеру</a>
+    </div>
+    <div class="terms">
+      <h2>О программе</h2>
+      <ul>
+        <li>Мы партнёр Альфа-Банка. За клиентов, оформивших карту по нашей ссылке, банк платит нам вознаграждение, и часть мы отдаём в виде призов.</li>
+        <li>Карту открывайте только на себя и не передавайте её другим людям — иначе её могут использовать для чужих денег, а отвечать будете вы.</li>
+        <li>Ссылка на оформление карты персональная: её выдаёт менеджер. Нажмите «Оформить карту у партнёра» и напишите ему.</li><li>Условия карты и тарифы смотрите на сайте банка.</li>
+      </ul>
+    </div>
+  </section>
+  <section id="s4" hidden>
+    <div class="res" style="margin-top:22px"><h2>Друзья</h2><p>Пригласи 3 друзей по своей ссылке — это первый шаг для получения звёзд.</p></div>
+    <div class="terms"><h2>Твоя ссылка</h2><p id="reflink" style="word-break:break-all;font-weight:600"></p></div>
+    <button class="btn" id="copy2">Скопировать ссылку</button>
+    <p class="fine">Выполнение шагов проверяет менеджер.</p>
+  </section>
+
+  <section id="s5" hidden>
+    <div class="res" style="margin-top:22px"><h2>Профиль</h2></div>
+    <div class="terms" id="prof"></div>
+  </section>
+</div>
+
+<nav class="nav" aria-label="Навигация"><div>
+  <button class="on" data-v="cases" aria-current="page"><span>🎁</span>Кейсы</button>
+  <button data-v="friends"><span>👥</span>Друзья</button>
+  <button data-v="profile"><span>👤</span>Профиль</button>
+</div></nav>
+<div id="toast" role="status"></div>
+<canvas id="cf"></canvas>
+
+<script>
+const CFG={card:'https://t.me/m/FqAdPtrPYzEy',mgr:'https://t.me/RKOhustle',days:7};
+const ITEMS=[100,150,250,350,500,700].map(v=>({n:v+' звёзд',i:'⭐',v}));
+const STEPS=['Пригласить 3 друзей по своей ссылке (кнопка «Скопировать ссылку»).','Получить у менеджера персональную ссылку Альфа-Банка и оформить бесплатную карту (с 14 лет, по правилам банка).','Написать менеджеру в Telegram, чтобы получить звёзды.'];
+const KEY='freepack_state_v2';
+try{localStorage.removeItem('freepack_state_v1')}catch(e){}
+const $=s=>document.querySelector(s);
+let st=null;
+try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+if(!st||!st.ref){st={ref:Math.random().toString(36).slice(2,10),checks:[false,false,false],...(st||{})};save()}
+let busy=false;
+const show=id=>{['s1','s2','s3','s4','s5'].forEach(x=>$('#'+x).hidden=x!==id);scrollTo(0,0)};
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
+const refLink=()=>location.href.split(/[?#]/)[0]+'?ref='+st.ref;
+const profileHtml=()=>`<h2>Игрок</h2><ul><li>Баланс: 0 ⭐ (звёзды начисляются после проверки менеджером)</li><li>${st.prize?'Выпало: '+st.prize.n:'Кейс ещё не открыт'}</li></ul>`;
+function go(v){
+  document.querySelectorAll('.nav button').forEach(x=>{const a=x.dataset.v===v;x.classList.toggle('on',a);a?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current')});
+  if(v==='cases')return busy?show('s2'):st.prize?render3():show('s1');
+  if(v==='friends'){$('#reflink').textContent=refLink();return show('s4')}
+  $('#prof').innerHTML=profileHtml();show('s5');
+}
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+
+function openCase(){
+  if(busy)return;
+  if(st&&st.prize)return render3();
+  busy=true;
+  const prize=ITEMS[Math.floor(Math.random()*ITEMS.length)];
+  show('s2');
+  const reel=$('#reel'),N=48,T=40,arr=[];
+  for(let k=0;k<N;k++)arr.push(k===T?prize:ITEMS[Math.floor(Math.random()*ITEMS.length)]);
+  reel.innerHTML=arr.map(it=>`<div class="cell"><b>${it.i}</b><em style="font-size:20px">${it.v}</em></div>`).join('');
+  reel.style.transition='none';reel.style.transform='translateX(0)';
+  void reel.offsetWidth;
+  const x=T*120+55-$('#win').clientWidth/2+(Math.random()*60-30);
+  reel.style.transition='transform 5.5s cubic-bezier(.1,.75,.12,1)';
+  reel.style.transform=`translateX(${-x}px)`;
+  let done=false;const fin=()=>{if(done)return;done=true;finish(prize)};
+  reel.addEventListener('transitionend',fin,{once:true});
+  setTimeout(fin,6500);
+}
+function finish(prize){
+  st={...st,prize,ts:Date.now()};
+  busy=false;save();
+  const r=$('#res');r.hidden=false;
+  r.innerHTML=`<h2>Ты выиграл: ${prize.n}!</h2><p>Звёзды будут начислены на баланс после выполнения условий на следующем экране.</p><button class="btn" id="next">Перейти к условиям</button>`;
+  $('#next').onclick=render3;
+  confetti();
+}
+function render3(){
+  show('s3');
+  $('#prize3').textContent=`Ты выиграл: ${st.prize.n}!`;
+  $('#steps').innerHTML=STEPS.map((t,i)=>`<li><label><input type="checkbox" data-i="${i}" ${st.checks[i]?'checked':''}><span>${t}</span></label></li>`).join('');
+  document.querySelectorAll('#steps input').forEach(c=>c.onchange=()=>{st.checks[c.dataset.i]=c.checked;save()});
+  $('#card').href=CFG.card;$('#mgr').href=CFG.mgr;
+  tick();
+}
+function tick(){
+  const left=st.ts+CFG.days*864e5-Date.now(),el=$('#timer');
+  if(left<=0){el.textContent='Срок действия приза истёк';return}
+  const d=Math.floor(left/864e5),h=Math.floor(left%864e5/36e5),m=Math.floor(left%36e5/6e4),s=Math.floor(left%6e4/1e3);
+  const p=n=>String(n).padStart(2,'0');
+  el.textContent=`Приз действует ещё ${d} д ${p(h)}:${p(m)}:${p(s)}`;
+  clearTimeout(tick.t);tick.t=setTimeout(tick,1000);
+}
+const copyLink=async()=>{
+  const link=refLink();
+  try{await navigator.clipboard.writeText(link)}catch(e){
+    const a=document.createElement('textarea');a.value=link;document.body.appendChild(a);a.select();
+    try{document.execCommand('copy')}catch(_){}a.remove();
+  }
+  toast('Ссылка скопирована');
+};
+$('#copy').onclick=$('#copy2').onclick=copyLink;
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const c=$('#cf'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
+  const col=['#39ff88','#ffc83d','#8a4dff','#ff4fa3','#fff'];
+  const ps=Array.from({length:140},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.4,vx:Math.random()*4-2,vy:2+Math.random()*4,s:5+Math.random()*6,r:Math.random()*6,c:col[Math.floor(Math.random()*col.length)]}));
+  const t0=performance.now();
+  (function f(t){
+    x.clearRect(0,0,c.width,c.height);
+    ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.r+=.15;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});
+    if(t-t0<3500)requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height);
+  })(t0);
+}
+const tg=window.Telegram&&window.Telegram.WebApp;
+const inTG=!!(tg&&tg.initData);
+if(tg){tg.ready();if(inTG){tg.expand();try{tg.setHeaderColor('#0a0517');tg.setBackgroundColor('#0a0517')}catch(e){}}}
+if(inTG)['card','mgr'].forEach(id=>$('#'+id).addEventListener('click',e=>{e.preventDefault();tg.openTelegramLink($('#'+id).href)}));
+$('#open').onclick=openCase;
+if(st&&st.prize)render3();
+</script>
+</body>
+</html>
