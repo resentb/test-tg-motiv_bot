@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FREE PACK — бонусный кейс</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@600;800;900&display=swap">
+<style>
+:root{--lime:#c6ff00;--lime2:#7dff2a;--gold:#ffc83d;--card:#14171b;--card2:#1a1e23;--line:#2a2f36;--mu:#8d949e;--f:"Onest","Manrope",system-ui,"Segoe UI",Arial,sans-serif;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit;margin:0}
+html{background:#0a0b09}
+body{font-family:var(--f);color:#fff;min-height:100dvh;font-weight:800;line-height:1.3;background:radial-gradient(75% 38% at 50% 0%,#33470a 0%,#141b07 48%,transparent 78%),radial-gradient(#ffffff1f 1px,transparent 1.6px) 0 0/84px 84px,#0a0b09 fixed}
+#app{max-width:440px;margin:0 auto;padding:12px 16px 130px}
+[hidden]{display:none!important}
+h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
+.top{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:30px;background:linear-gradient(135deg,#1a2108,#101312 60%);border:1px solid #2c3a10;box-shadow:0 8px 30px #0008}
+.ava{padding:3px;border-radius:50%;background:linear-gradient(135deg,var(--lime),#3d8f00);box-shadow:0 0 16px #c6ff0066}
+.ava i{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#12170c;font:900 22px var(--f);color:var(--lime)}
+.nm{flex:1;font-size:22px;font-weight:900}
+.pill{display:flex;align-items:center;gap:8px;padding:7px 15px 7px 9px;border-radius:999px;background:#0d0f10;border:1px solid #3a2f08;font-size:20px;font-weight:900;color:#fff}
+.coin{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff6b8,var(--gold) 48%,#a66a05);color:#5a3800;font-size:14px;box-shadow:0 0 12px #ffc83d99}
+.row{display:flex;align-items:center;justify-content:space-between;margin:22px 0 12px}
+.row h1,.row h2{font-size:28px}
+.q{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:#fff;font:900 20px var(--f);cursor:pointer}
+.scene{position:relative;height:320px;border-radius:30px;overflow:hidden;border:1px solid var(--line);background:radial-gradient(60% 50% at 50% 62%,#7fb40a66,transparent 72%),linear-gradient(180deg,#171e0f,#0e1211)}
+.scene::after{content:"";position:absolute;left:12%;right:12%;bottom:22px;height:26px;border-radius:50%;background:radial-gradient(#c6ff0055,transparent 70%);filter:blur(6px)}
+.sp{position:absolute;color:var(--lime);opacity:.8;font-size:16px}
+.pack{position:absolute;left:50%;top:30px;width:160px;height:236px;margin-left:-80px;transform:rotate(-5deg);animation:fl 3.6s ease-in-out infinite;filter:drop-shadow(0 0 26px #c6ff0066);z-index:1}
+.foil{position:absolute;inset:0;border-radius:12px;background:linear-gradient(112deg,#8a5a00 0,#ffd75e 20%,#fff4b0 32%,#e0a21b 46%,#9a6204 66%,#ffd75e 88%,#b87a08);box-shadow:inset 0 0 0 3px #fff4,inset 0 -18px 28px #5a3a0066}
+.crimp{position:absolute;left:0;right:0;height:18px;background:repeating-linear-gradient(90deg,#7a5200 0 3px,#ffd75e 3px 7px)}
+.crimp.t{top:0;border-radius:12px 12px 0 0}.crimp.b{bottom:0;border-radius:0 0 12px 12px}
+.emb{position:absolute;left:50%;top:64px;width:92px;height:92px;margin-left:-46px;border-radius:50%;display:grid;place-items:center;font-size:54px;color:#2a1c00;background:radial-gradient(circle at 32% 28%,#fff9c8,#ffd23a 50%,#b57a06);box-shadow:0 0 0 5px #fff5,0 0 30px #fff8,inset 0 -8px 14px #8a5a0088}
+.lab{position:absolute;left:0;right:0;bottom:30px;text-align:center;font-size:22px;font-weight:900;color:#2a1c00;letter-spacing:.04em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:16px;margin:16px 0}
+.terms{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:18px 0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;color:#d9d0f5;font-weight:700;line-height:1.35}
+.terms h2{font-family:inherit;text-transform:none;letter-spacing:normal;font-weight:900;font-size:17px;color:var(--gold);margin-bottom:8px}
+.terms ul{padding-left:18px;display:grid;gap:7px}
+.chips{display:flex;gap:10px;margin:14px 0 0;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:11px 14px;border-radius:16px;border:1px solid var(--line);background:var(--card2);color:var(--mu);font:800 14px var(--f);cursor:pointer}
+.chip b{color:var(--lime)}
+.btn{display:block;width:100%;border:0;border-radius:22px;padding:19px 16px;font-family:var(--f);font-size:19px;text-align:center;text-decoration:none;cursor:pointer;color:#0b1100;background:linear-gradient(90deg,var(--lime2),#e6ff00);box-shadow:0 0 30px #c6ff0055,inset 0 2px 0 #fff7;transition:transform .12s}
+.btn:active{transform:scale(.98)}
+.btn.gold{background:linear-gradient(90deg,#ffb800,#ffe36a);box-shadow:0 0 26px #ffc83d44,inset 0 2px 0 #fff8}
+.btn.alt{background:var(--card2);color:var(--lime);border:1.5px solid #3b4a14;box-shadow:none}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.btn:focus-visible,.nav button:focus-visible,.q:focus-visible,.chip:focus-visible,.round:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.btns{display:grid;gap:12px;margin:16px 0}
+.fine{font-size:12px;color:var(--mu);margin-top:12px;text-align:center;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 6px 12px;text-align:center}
+.tile .coin{width:40px;height:40px;font-size:22px;margin-bottom:8px}
+.tile .num{font-size:24px}.tile small{display:block;color:var(--mu);font-size:12px;margin-top:2px}
+.win{position:relative;overflow:hidden;margin:26px -16px;height:168px;background:#0d0f10;border-block:1px solid var(--line)}
+.win::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:var(--lime);box-shadow:0 0 18px var(--lime),0 0 44px var(--lime)}
+#reel{display:flex;height:100%;align-items:center;will-change:transform}
+.cell{flex:0 0 110px;margin-right:10px;height:130px;border-radius:20px;display:grid;place-items:center;align-content:center;gap:8px;background:var(--card2);border:1px solid var(--line)}
+.cell .coin{width:48px;height:48px;font-size:26px}
+.cell em{font-style:normal;font-size:24px;font-weight:900}
+.cell.hi{border-color:#7a5a00;box-shadow:inset 0 0 22px #ffc83d33}
+.res h2{font-size:30px;color:var(--lime)}
+.res p{color:var(--mu);font-weight:700;margin:8px 0 18px}
+.steps{list-style:none;padding:0;display:grid;gap:10px;margin:14px 0}
+.steps label{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;font-size:15px}
+.steps input{width:22px;height:22px;accent-color:var(--lime);flex:none;margin-top:1px}
+.timer{text-align:center;background:#1d1807;border:1px solid #4a3a08;color:var(--gold);border-radius:18px;padding:13px;font-size:18px;font-weight:900}
+.ref{word-break:break-all;font-size:15px;color:var(--lime);font-weight:800}
+.big{display:flex;flex-direction:column;align-items:center;margin-top:20px}
+.big .ava{padding:4px}.big .ava i{width:92px;height:92px;font-size:44px}
+.big h2{font-size:30px;margin-top:12px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;text-align:center}
+.stat .num{font-size:28px}.stat small{display:block;color:var(--mu);font-size:13px;margin-top:2px}
+.bal{text-align:center}.bal .num{font-size:46px;color:var(--gold);display:flex;justify-content:center;align-items:center;gap:10px}
+.bal .num .coin{width:36px;height:36px;font-size:20px}
+.st{display:inline-block;margin:8px 0 14px;padding:8px 14px;border-radius:999px;background:#0d0f10;border:1px solid var(--line);font-size:13px;color:#d3d8de}
+.st.wait{color:var(--gold);border-color:#5a4408}
+.nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:10px;padding:8px 14px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,#0a0b09dd 55%)}
+.round{flex:none;width:62px;height:62px;border-radius:50%;border:1px solid var(--line);background:#16191dee;color:#fff;font:900 24px var(--f);cursor:pointer;backdrop-filter:blur(10px)}
+.nav div{display:flex;flex:1;max-width:350px;background:#16191dee;border:1px solid var(--line);border-radius:34px;padding:6px;backdrop-filter:blur(10px)}
+.nav button{flex:1;display:grid;justify-items:center;gap:3px;background:none;border:0;color:var(--mu);font:800 12px var(--f);padding:8px 2px;border-radius:26px;cursor:pointer}
+.nav .on{color:var(--lime);background:#c6ff0014}
+#toast{position:fixed;left:50%;bottom:112px;transform:translate(-50%,20px);background:#fff;color:#111;padding:11px 16px;border-radius:14px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:5;max-width:90%;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+@keyframes fl{50%{transform:rotate(-5deg) translateY(-10px)}}
+@media (prefers-reduced-motion:reduce){.pack{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top"><div class="ava"><i>И</i></div><div class="nm">Игрок</div><div class="pill"><span class="coin">★</span><span class="bv">0</span></div></div>
+
+  <section id="s1">
+    <div class="row"><h1>Free Pack</h1><button class="q" id="odds1" aria-label="Шансы">?</button></div>
+    <div class="scene" aria-hidden="true">
+      <span class="sp" style="left:14%;top:18%">✦</span><span class="sp" style="right:12%;top:26%;font-size:22px">✦</span><span class="sp" style="left:22%;bottom:24%;font-size:12px">✦</span><span class="sp" style="right:20%;bottom:18%">✦</span>
+      <div class="pack"><div class="foil"></div><div class="crimp t"></div><div class="crimp b"></div><div class="emb">★</div><div class="lab">FREE PACK</div></div>
+    </div>
+    <div class="chips"><button class="chip" id="odds2"><b>⚖</b>Шансы равные</button><span class="chip"><b>⏱</b>7 дней на условия</span></div>
+    <div class="terms">
+      <h2>Условия — прочитайте до открытия</h2>
+      <ul>
+        <li>Кейс бесплатный. В нём звёзды ⭐ от 100 до 700, все варианты равновероятны. Других призов в ленте нет.</li>
+        <li>Звёзды начисляются после трёх шагов: пригласить 3 друзей, получить у менеджера персональную ссылку и оформить бесплатную карту Альфа-Банка, написать менеджеру. На это даётся 7 дней.</li>
+        <li>Мы партнёр банка и получаем от него вознаграждение за клиентов, оформивших карту. Часть вознаграждения мы передаём в виде призов.</li>
+        <li>Карта оформляется по правилам банка; до 18 лет — с ведома родителей. Не передавайте карту, коды из СМС и доступ в банк другим людям.</li>
+      </ul>
+    </div>
+    <button class="btn" id="open">Открыть бесплатно</button>
+    <p class="fine">Нажимая кнопку, вы подтверждаете, что ознакомились с условиями выше.</p>
+    <div class="row"><h2>Содержимое</h2><span class="chip">6</span></div>
+    <div class="grid" id="tiles"></div>
+  </section>
+
+  <section id="s2" hidden>
+    <h2 style="margin-top:26px;font-size:26px;text-align:center">Открываем кейс…</h2>
+    <div class="win" id="win"><div id="reel"></div></div>
+    <div class="res" id="res" hidden></div>
+  </section>
+
+  <section id="s3" hidden>
+    <div class="res" style="margin-top:22px">
+      <h2 id="prize3"></h2>
+      <p>Звёзды будут начислены после выполнения всех трёх шагов. Отметки ниже — для вас, проверку выполняет менеджер.</p>
+    </div>
+    <div class="timer" id="timer"></div>
+    <ul class="steps" id="steps"></ul>
+    <div class="btns">
+      <button class="btn" id="copy">Скопировать ссылку</button>
+      <a class="btn gold" id="card" target="_blank" rel="noopener">Оформить карту у партнёра</a>
+      <a class="btn alt" id="mgr" target="_blank" rel="noopener">Написать менеджеру</a>
+      <button class="btn gold" id="done" disabled>Я выполнил(а) все условия</button>
+    </div>
+    <div class="terms">
+      <h2>О программе</h2>
+      <ul>
+        <li>Мы партнёр Альфа-Банка. За клиентов, оформивших карту по нашей ссылке, банк платит нам вознаграждение, и часть мы отдаём в виде призов.</li>
+        <li>Карту открывайте только на себя и не передавайте её другим людям — иначе её могут использовать для чужих денег, а отвечать будете вы.</li>
+        <li>Ссылка на оформление карты персональная: её выдаёт менеджер. Нажмите «Оформить карту у партнёра» и напишите ему.</li>
+        <li>Условия карты и тарифы смотрите на сайте банка.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="s4" hidden>
+    <div class="res" style="margin-top:22px"><h2>Друзья</h2><p>Пригласи 3 друзей по своей ссылке — это первый шаг для получения звёзд. Друг попадёт в бота, а бот откроет это приложение.</p></div>
+    <div class="card"><div style="color:var(--mu);font-size:13px;margin-bottom:6px">Твоя ссылка</div><div class="ref" id="reflink"></div></div>
+    <div class="btns"><button class="btn" id="copy2">Скопировать ссылку</button><button class="btn alt" id="share">Поделиться в Telegram</button></div>
+    <p class="fine">Выполнение шагов проверяет менеджер.</p>
+  </section>
+
+  <section id="s5" hidden>
+    <div class="big"><div class="ava"><i>И</i></div><h2>Игрок</h2></div>
+    <div class="stats" id="stats"></div>
+    <div class="card bal" id="balprof"></div>
+  </section>
+</div>
+
+<nav class="nav" aria-label="Навигация">
+  <button class="round" id="rnd" aria-label="Шансы">?</button>
+  <div>
+    <button class="on" data-v="cases" aria-current="page"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Кейсы</button>
+    <button data-v="friends"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 20v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1"/><circle cx="9.5" cy="8" r="3.5"/><path d="M21 20v-1a4 4 0 00-3-3.9M16 4.2a3.5 3.5 0 010 6.6"/></svg>Друзья</button>
+    <button data-v="profile"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>Профиль</button>
+  </div>
+</nav>
+<div id="toast" role="status"></div>
+<canvas id="cf"></canvas>
+
+<script>
+/* ===== Настройки ===== */
+const CFG={bot:'Dhskdk_bot',mgr:'https://t.me/RKOhustle',card:'https://t.me/m/FqAdPtrPYzEy',days:7,
+  balance:0, /* реальный баланс должен приходить с вашего сервера */
+  wdText:'Добрый день, хочу вывести свои звезды с баланса',
+  doneText:'Добрый день, выполнил(а) условия кейса, прошу проверить'};
+const STARS=[100,150,250,350,500,700];
+const STEPS=['Пригласить 3 друзей по своей ссылке (кнопка «Скопировать ссылку»).','Получить у менеджера персональную ссылку Альфа-Банка и оформить бесплатную карту (с 14 лет, по правилам банка).','Написать менеджеру в Telegram, чтобы получить звёзды.'];
+const KEY='freepack_state_v2';
+const $=s=>document.querySelector(s);
+try{localStorage.removeItem('freepack_state_v1')}catch(e){}
+
+/* ===== Telegram Web App ===== */
+const tg=window.Telegram&&window.Telegram.WebApp;
+const inTG=!!(tg&&tg.initData);
+if(tg){tg.ready();if(inTG){tg.expand();try{tg.setHeaderColor('#0a0b09');tg.setBackgroundColor('#0a0b09')}catch(e){}}}
+function openTG(url){if(inTG)tg.openTelegramLink(url);else window.open(url,'_blank','noopener')}
+
+/* ===== Состояние ===== */
+let st=null,busy=false;
+try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+if(!st||!st.ref){st={ref:Math.random().toString(36).slice(2,10),checks:[false,false,false],first:Date.now(),...(st||{})};save()}
+if(!st.first){st.first=Date.now();save()}
+const show=id=>{['s1','s2','s3','s4','s5'].forEach(x=>$('#'+x).hidden=x!==id);scrollTo(0,0)};
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2800)}
+const odds=()=>toast('Шансы равные: каждый из 6 призов выпадает с вероятностью 1 из 6');
+['odds1','odds2','rnd'].forEach(id=>$('#'+id).onclick=odds);
+$('#tiles').innerHTML=STARS.map(v=>`<div class="tile"><span class="coin">★</span><div class="num">${v}</div><small>шанс 1 из 6</small></div>`).join('');
+
+/* ===== Реферальная ссылка на бота ===== */
+const userId=()=>tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.id;
+const refLink=()=>`https://t.me/${CFG.bot}?start=${userId()||st.ref}`;
+const copyText=async t=>{
+  try{await navigator.clipboard.writeText(t)}catch(e){
+    const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();
+    try{document.execCommand('copy')}catch(_){}a.remove();
+  }
+};
+const copyLink=async()=>{await copyText(refLink());toast('Ссылка скопирована')};
+
+/* ===== Профиль, баланс, статус ===== */
+const statusHtml=()=>!st.prize?'<span class="st">Откройте кейс, чтобы получить звёзды</span>'
+  :st.submitted?'<span class="st wait">⏳ Ожидает проверки менеджером</span>'
+  :'<span class="st">Выполните условия, чтобы получить звёзды</span>';
+function refresh(){
+  document.querySelectorAll('.bv').forEach(e=>e.textContent=CFG.balance);
+  const days=Math.max(1,Math.ceil((Date.now()-st.first)/864e5));
+  $('#stats').innerHTML=`<div class="stat"><div class="num">${st.prize?1:0}</div><small>Открыто кейсов</small></div><div class="stat"><div class="num">${days}</div><small>Дней с нами</small></div><div class="stat"><div class="num">${st.prize?st.prize.v:0} ⭐</div><small>Лучший выигрыш</small></div><div class="stat"><div class="num" style="font-size:18px;line-height:1.5">${st.submitted?'На проверке':st.prize?'В процессе':'Нет заявки'}</div><small>Статус</small></div>`;
+  $('#balprof').innerHTML=`<div style="color:var(--mu);font-size:13px">Ваш баланс</div><div class="num"><span class="coin">★</span>${CFG.balance} ⭐</div>${statusHtml()}<button class="btn gold" id="wd">Вывести звёзды</button>`;
+  $('#wd').onclick=()=>openMgr(CFG.wdText);
+}
+function openMgr(text){
+  copyText(text);
+  openTG(CFG.mgr+'?text='+encodeURIComponent(text));
+  toast('Текст сообщения скопирован — вставьте его в чат, если он не подставился');
+}
+
+/* ===== Навигация ===== */
+function go(v){
+  document.querySelectorAll('.nav div button').forEach(x=>{const a=x.dataset.v===v;x.classList.toggle('on',a);a?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current')});
+  refresh();
+  if(v==='cases')return busy?show('s2'):st.prize?render3():show('s1');
+  if(v==='friends'){$('#reflink').textContent=refLink();return show('s4')}
+  show('s5');
+}
+document.querySelectorAll('.nav div button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+
+/* ===== Рулетка ===== */
+function openCase(){
+  if(busy)return;
+  if(st.prize)return render3();
+  busy=true;
+  const pv=STARS[Math.floor(Math.random()*STARS.length)],prize={n:pv+' звёзд',v:pv};
+  show('s2');
+  const reel=$('#reel'),N=48,T=40,arr=[];
+  for(let k=0;k<N;k++)arr.push(k===T?pv:STARS[Math.floor(Math.random()*STARS.length)]);
+  reel.innerHTML=arr.map(v=>`<div class="cell${v>=500?' hi':''}"><span class="coin">★</span><em>${v}</em></div>`).join('');
+  reel.style.transition='none';reel.style.transform='translateX(0)';
+  void reel.offsetWidth;
+  const x=T*120+55-$('#win').clientWidth/2+(Math.random()*60-30);
+  reel.style.transition='transform 5.5s cubic-bezier(.1,.75,.12,1)';
+  reel.style.transform=`translateX(${-x}px)`;
+  let done=false;const fin=()=>{if(done)return;done=true;finish(prize)};
+  reel.addEventListener('transitionend',fin,{once:true});
+  setTimeout(fin,6500);
+}
+function finish(prize){
+  st={...st,prize
