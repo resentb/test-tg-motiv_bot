@@ -1,4 +1,3 @@
-
 'use strict';
 
 const crypto = require('node:crypto');
@@ -48,6 +47,100 @@ app.use((req, res, next) => {
   next();
 });
 
+// TEMPORARY ADMIN TOOL: enabled only while RESET_SECRET is configured.
+// Remove this block after the one-time database reset is complete.
+app.get('/admin-reset-once', (req, res) => {
+  if (!process.env.RESET_SECRET || process.env.RESET_SECRET.length < 32) {
+    return res.sendStatus(404);
+  }
+
+  res.setHeader('Cache-Control', 'no-store');
+  res.type('html').send(`<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FREE PACK — сброс данных</title>
+<style>
+body{font:16px system-ui,sans-serif;background:#101114;color:#f5f5f5;max-width:440px;margin:12vh auto;padding:24px}
+main{background:#1b1d22;border:1px solid #343740;border-radius:16px;padding:24px}
+input,button{box-sizing:border-box;width:100%;padding:14px;border-radius:10px;margin-top:12px;font:inherit}
+input{background:#101114;color:white;border:1px solid #555}
+button{background:#d7ad55;color:#171717;border:0;font-weight:700}
+button:disabled{opacity:.5}
+#result{white-space:pre-wrap;line-height:1.5}
+small{color:#aaa}
+</style>
+</head>
+<body><main>
+<h2>Сброс игровых данных FREE PACK</h2>
+<p>Будут удалены все записи пользователей, рефералов и открытых кейсов. Структура базы останется.</p>
+<p><strong>Действие необратимо.</strong></p>
+<form id="resetForm">
+<label for="secret">Временный ключ сброса</label>
+<input id="secret" type="password" autocomplete="off" required>
+<button id="submit" type="submit">Очистить игровые данные</button>
+</form>
+<p id="result" role="status"></p>
+<small>После успешного сброса удалите RESET_SECRET из Render Environment.</small>
+</main>
+<script>
+document.getElementById('resetForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ if(!confirm('Точно удалить ВСЕ записи users, referrals и cases?'))return;
+ const button=document.getElementById('submit');
+ const result=document.getElementById('result');
+ button.disabled=true; result.textContent='Выполняется сброс…';
+ try{
+  const response=await fetch('/api/admin/reset-game-data',{
+   method:'POST',
+   headers:{'Content-Type':'application/json','Authorization':'Bearer '+document.getElementById('secret').value},
+   body:'{}'
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'Ошибка '+response.status);
+  result.textContent='Готово. Записей после очистки: users — '+data.counts.users+', referrals — '+data.counts.referrals+', cases — '+data.counts.cases+'.';
+ }catch(error){result.textContent='Не удалось выполнить сброс: '+error.message;}
+ finally{button.disabled=false;}
+});
+</script></body></html>`);
+});
+
+app.post('/api/admin/reset-game-data', async (req, res) => {
+  const configuredSecret = process.env.RESET_SECRET || '';
+  const suppliedSecret = (req.get('authorization') || '').replace(/^Bearer\s+/i, '');
+
+  if (configuredSecret.length < 32) return res.sendStatus(404);
+
+  const expected = Buffer.from(configuredSecret);
+  const supplied = Buffer.from(suppliedSecret);
+  if (expected.length !== supplied.length ||
+      !crypto.timingSafeEqual(expected, supplied)) {
+    return res.status(401).json({ error: 'Неверный ключ сброса' });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('TRUNCATE TABLE referrals, cases, users RESTART IDENTITY CASCADE');
+    const result = await client.query(`
+      SELECT
+        (SELECT COUNT(*)::int FROM users) AS users,
+        (SELECT COUNT(*)::int FROM referrals) AS referrals,
+        (SELECT COUNT(*)::int FROM cases) AS cases
+    `);
+    await client.query('COMMIT');
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({ ok: true, counts: result.rows[0] });
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    console.error('Game data reset failed:', error.message);
+    return res.status(500).json({ error: 'Не удалось очистить игровые данные' });
+  } finally {
+    client.release();
+  }
+});
+
 function verifyInitData(initData) {
   if (!BOT_TOKEN || !initData) throw new Error('Telegram authentication is not configured');
 
@@ -57,16 +150,15 @@ function verifyInitData(initData) {
 
   params.delete('hash');
 
-
   const data = [...params.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, value]) => key + '=' + value)
-    .join('\n');
+    .join('\\n');
 
-const secret = crypto
-  .createHmac('sha256', 'WebAppData')
-  .update(BOT_TOKEN)
-  .digest();
+  const secret = crypto
+    .createHmac('sha256', 'WebAppData')
+    .update(BOT_TOKEN)
+    .digest();
 
   const expected = crypto
     .createHmac('sha256', secret)
@@ -96,7 +188,7 @@ const secret = crypto
     user = null;
   }
 
-  if (!user || !/^\d+$/.test(String(user.id))) {
+  if (!user || !/^\\d+$/.test(String(user.id))) {
     throw new Error('Telegram user is missing');
   }
 
@@ -115,7 +207,7 @@ function requireTelegram(req, res, next) {
 
     req.telegram = verifyInitData(header.slice(4));
     next();
-} catch (error) {
+  } catch (error) {
     console.error('[TELEGRAM AUTH ERROR]', error.message);
     res.status(401).json({ error: error.message });
   }
@@ -138,7 +230,7 @@ async function ensureUser(client, user) {
 }
 
 function getReferrer(startParam) {
-  const match = /^ref_(\d{1,20})$/.exec(startParam || '');
+  const match = /^ref_(\\d{1,20})$/.exec(startParam || '');
   return match ? match[1] : null;
 }
 
