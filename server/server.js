@@ -211,26 +211,29 @@ app.get('/api/referrals', requireTelegram, async (req, res) => {
   }
 });
 app.get('/api/case/status', requireTelegram, async (req, res) => {
+  const client = await pool.connect();
   try {
-    const userId = String(req.telegram.user.id);
-
-    const result = await pool.query(
+    await client.query('BEGIN');
+    const userId = await ensureUser(client, req.telegram.user);
+    await registerReferral(client, userId, req.telegram.startParam);
+    const result = await client.query(
       'SELECT prize, opened_at FROM cases WHERE telegram_id = $1',
       [userId]
     );
-
-    if (!result.rowCount) {
-      return res.json({ opened: false });
-    }
-
+    await client.query('COMMIT');
+    res.setHeader('Cache-Control', 'no-store');
+    if (!result.rowCount) return res.json({ opened: false });
     return res.json({
       opened: true,
       prize: result.rows[0].prize,
       opened_at: result.rows[0].opened_at
     });
   } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
     console.error('Case status error:', error);
     return res.status(500).json({ error: 'Could not load case status' });
+  } finally {
+    client.release();
   }
 });
 app.post('/api/case/open', requireTelegram, async (req, res) => {
