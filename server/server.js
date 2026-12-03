@@ -62,8 +62,8 @@ function verifyInitData(initData) {
     .join('\n');
 
 const secret = crypto
-  .createHmac('sha256', BOT_TOKEN)
-  .update('WebAppData')
+  .createHmac('sha256', 'WebAppData')
+  .update(BOT_TOKEN)
   .digest();
 
   const expected = crypto
