@@ -54,7 +54,7 @@ function verifyInitData(initData) {
   if (!receivedHash) throw new Error('Missing Telegram signature');
 
   params.delete('hash');
-  params.delete('signature');
+
 
   const data = [...params.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
