@@ -2,6 +2,8 @@
 'use strict';
 
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 const express = require('express');
 const helmet = require('helmet');
 const { Pool } = require('pg');
@@ -282,6 +284,20 @@ app.get('/', (_req, res) => {
   res.json({ service: 'FREE PACK API', status: 'running' });
 });
 
-app.listen(PORT, () => {
-  console.log('FREE PACK API listening on port ' + PORT);
-});
+async function startServer() {
+  try {
+    const schemaPath = path.join(__dirname, 'schema.sql');
+    const schema = fs.readFileSync(schemaPath, 'utf8');
+    await pool.query(schema);
+    console.log('Database schema initialized successfully');
+
+    app.listen(PORT, () => {
+      console.log('FREE PACK API listening on port ' + PORT);
+    });
+  } catch (error) {
+    console.error('Database schema initialization failed:', error);
+    process.exit(1);
+  }
+}
+
+startServer();
