@@ -193,7 +193,7 @@ const KEY='freepack_state_v3';
 const TEST_RESET_ON_START=true;
 // Серверный API должен проверять Telegram initData и учитывать приглашённых
 // только после подтверждённого открытия FREE PACK. Замените URL на адрес своего backend.
-const API_BASE='/api';
+const API_BASE='https://free-pack-api.onrender.com/api';
 if(TEST_RESET_ON_START){
   try{localStorage.removeItem(KEY)}catch(e){}
 }
