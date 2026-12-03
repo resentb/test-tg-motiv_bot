@@ -85,6 +85,14 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
 #cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
 @keyframes fl{50%{transform:rotate(-5deg) translateY(-10px)}}
 @media (prefers-reduced-motion:reduce){.pack{animation:none}}
+
+#subscriptionGate{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(5,7,5,.96);backdrop-filter:blur(12px)}
+#subscriptionGate.show{display:flex}
+.gatebox{width:100%;max-width:390px;padding:26px 20px;border:1px solid #46551a;border-radius:26px;background:linear-gradient(160deg,#1c250d,#111512 65%);text-align:center;box-shadow:0 20px 70px #000b}
+.gatebox h2{font-size:25px;color:var(--lime);margin-bottom:12px}
+.gatebox p{font-size:15px;line-height:1.5;color:#d0d5cb;margin-bottom:20px}
+.gatebox .btn{margin-top:10px}
+#gateError{font-size:12px;color:#ffcc66;min-height:18px;margin-top:12px}
 </style>
 </head>
 <body>
@@ -176,6 +184,17 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
     <button type="button" data-v="profile"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>Профиль</button>
   </div>
 </nav>
+
+<div id="subscriptionGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+  <div class="gatebox">
+    <h2 id="gateTitle">Подпишись на канал</h2>
+    <p>Чтобы открыть FREE PACK, подпишись на наш канал <b>@Winliner_gift</b>, затем нажми «Проверить подписку».</p>
+    <a class="btn gold" id="gateSubscribe" href="https://t.me/Winliner_gift">Подписаться на канал</a>
+    <button class="btn" id="gateCheck">Проверить подписку</button>
+    <div id="gateError"></div>
+  </div>
+</div>
+
 <div id="toast" role="status"></div>
 <canvas id="cf"></canvas>
 
@@ -210,6 +229,57 @@ const tg=window.Telegram&&window.Telegram.WebApp;
 const inTG=!!(tg&&tg.initData);
 if(tg){tg.ready();if(inTG){tg.expand();try{tg.setHeaderColor('#0a0b09');tg.setBackgroundColor('#0a0b09')}catch(e){}}}
 function openTG(url){if(inTG)tg.openTelegramLink(url);else window.open(url,'_blank','noopener')}
+
+
+/* ===== Обязательная подписка ===== */
+let gateChecking=false;
+function showSubscriptionGate(message=''){
+  $('#gateError').textContent=message;
+  $('#subscriptionGate').classList.add('show');
+}
+function hideSubscriptionGate(){
+  $('#subscriptionGate').classList.remove('show');
+  $('#gateError').textContent='';
+}
+async function checkSubscription(){
+  if(gateChecking)return;
+  if(!inTG||!tg||!tg.initData){
+    $('#gateError').textContent='Открой приложение через Telegram.';
+    return;
+  }
+  gateChecking=true;
+  $('#gateCheck').disabled=true;
+  $('#gateCheck').textContent='Проверяем…';
+  try{
+    const response=await fetch(API_BASE+'/case/status',{
+      headers:{'Authorization':'tma '+tg.initData,'Accept':'application/json'},
+      cache:'no-store'
+    });
+    const data=await response.json().catch(()=>({}));
+    if(response.status===403&&data.code==='subscription_required'){
+      showSubscriptionGate('Подписка пока не найдена. Подпишись и повтори проверку.');
+      return;
+    }
+    if(!response.ok){
+      showSubscriptionGate('Не удалось проверить подписку. Попробуй ещё раз.');
+      return;
+    }
+    hideSubscriptionGate();
+    await initApp();
+  }catch(e){
+    showSubscriptionGate('Сервер временно недоступен. Повтори проверку чуть позже.');
+  }finally{
+    gateChecking=false;
+    $('#gateCheck').disabled=false;
+    $('#gateCheck').textContent='Проверить подписку';
+  }
+}
+$('#gateSubscribe').onclick=e=>{
+  e.preventDefault();
+  if(inTG)tg.openTelegramLink('https://t.me/Winliner_gift');
+  else window.open('https://t.me/Winliner_gift','_blank','noopener');
+};
+$('#gateCheck').onclick=checkSubscription;
 
 /* ===== Состояние ===== */
 let st=null,busy=false;
@@ -287,6 +357,7 @@ async function loadFriends({silent=false}={}){
       headers:{'Authorization':'tma '+initData,'Accept':'application/json'},
       cache:'no-store'
     });
+    if(response.status===403){const denied=await response.json().catch(()=>({}));if(denied.code==='subscription_required'){showSubscriptionGate();return;}}
     if(!response.ok)throw new Error('HTTP '+response.status);
     const data=await response.json();
     const friends=Array.isArray(data.friends)?data.friends:[];
@@ -494,7 +565,9 @@ async function initApp(){
       });
       const data=await response.json();
 
+      if(response.status===403&&data.code==='subscription_required'){showSubscriptionGate();return;}
       if(!response.ok){
+        if(data.code==='subscription_check_unavailable'){showSubscriptionGate('Не удалось проверить подписку. Повтори попытку позже.');return;}
         throw new Error(data.error||'Не удалось загрузить результат');
       }
 
