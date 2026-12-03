@@ -341,7 +341,6 @@ document.querySelectorAll('.nav button[data-v]').forEach(button=>{
 /* ===== Рулетка ===== */
 async function openCase(){
   if(busy)return;
-  if(st.prize)return render3();
 
   if(!inTG || !tg || !tg.initData){
     alert('Открой приложение через Telegram.');
