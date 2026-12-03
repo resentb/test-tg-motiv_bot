@@ -13,6 +13,7 @@ const BOT_TOKEN = process.env.BOT_TOKEN;
 const DATABASE_URL = process.env.DATABASE_URL;
 const MAX_AGE = Number(process.env.WEBAPP_MAX_AGE_SECONDS || 86400);
 const PRIZES = [50, 100, 150, 250, 350, 500];
+const REQUIRED_CHANNEL = '@Winliner_gift';
 
 if (!BOT_TOKEN) console.warn('BOT_TOKEN is not configured');
 if (!DATABASE_URL) console.warn('DATABASE_URL is not configured');
@@ -104,6 +105,54 @@ function verifyInitData(initData) {
   };
 }
 
+async function requireSubscription(req, res, next) {
+  try {
+    const response = await fetch(
+      'https://api.telegram.org/bot' + BOT_TOKEN + '/getChatMember',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: REQUIRED_CHANNEL,
+          user_id: req.telegram.user.id
+        })
+      }
+    );
+    const result = await response.json();
+
+    if (!response.ok || !result.ok || !result.result) {
+      console.error('[SUBSCRIPTION CHECK ERROR]', result);
+      return res.status(503).json({
+        error: 'Не удалось проверить подписку. Попробуйте позже.',
+        code: 'subscription_check_unavailable'
+      });
+    }
+
+    const member = result.result;
+    const subscribed =
+      member.status === 'creator' ||
+      member.status === 'administrator' ||
+      member.status === 'member' ||
+      (member.status === 'restricted' && member.is_member === true);
+
+    if (!subscribed) {
+      return res.status(403).json({
+        error: 'Для доступа подпишитесь на канал @Winliner_gift.',
+        code: 'subscription_required',
+        channel: 'https://t.me/Winliner_gift'
+      });
+    }
+
+    next();
+  } catch (error) {
+    console.error('[SUBSCRIPTION CHECK ERROR]', error);
+    return res.status(503).json({
+      error: 'Не удалось проверить подписку. Попробуйте позже.',
+      code: 'subscription_check_unavailable'
+    });
+  }
+}
+
 function requireTelegram(req, res, next) {
   try {
     const header = req.get('authorization') || '';
@@ -167,7 +216,7 @@ app.get('/api/health', async (_req, res) => {
   }
 });
 
-app.get('/api/referrals', requireTelegram, async (req, res) => {
+app.get('/api/referrals', requireTelegram, requireSubscription, async (req, res) => {
   const client = await pool.connect();
 
   try {
@@ -208,7 +257,7 @@ app.get('/api/referrals', requireTelegram, async (req, res) => {
     client.release();
   }
 });
-app.get('/api/case/status', requireTelegram, async (req, res) => {
+app.get('/api/case/status', requireTelegram, requireSubscription, async (req, res) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -234,7 +283,7 @@ app.get('/api/case/status', requireTelegram, async (req, res) => {
     client.release();
   }
 });
-app.post('/api/case/open', requireTelegram, async (req, res) => {
+app.post('/api/case/open', requireTelegram, requireSubscription, async (req, res) => {
   const client = await pool.connect();
 
   try {
