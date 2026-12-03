@@ -460,8 +460,45 @@ function confetti(){
   })(t0);
 }
 
-refresh();
-if(st.prize)render3();
+async function initApp(){
+  if(inTG&&tg&&tg.initData){
+    try{
+      const response=await fetch(API_BASE+'/case/status',{
+        headers:{'Authorization':'tma '+tg.initData}
+      });
+      const data=await response.json();
+
+      if(!response.ok){
+        throw new Error(data.error||'Не удалось загрузить результат');
+      }
+
+      if(data.opened){
+        const pv=Number(data.prize);
+        if(!STARS.includes(pv)){
+          throw new Error('Сервер вернул неизвестный приз');
+        }
+
+        st.prize={n:pv+' звёзд',v:pv};
+        st.ts=data.opened_at?Date.parse(data.opened_at):Date.now();
+        if(!Number.isFinite(st.ts))st.ts=Date.now();
+      }else{
+        delete st.prize;
+        delete st.ts;
+        delete st.submitted;
+      }
+
+      save();
+    }catch(error){
+      console.error('Case status error:',error);
+      toast('Не удалось обновить результат с сервера');
+    }
+  }
+
+  refresh();
+  if(st.prize)render3();
+}
+
+initApp();
 </script>
 </body>
 </html>
