@@ -171,17 +171,27 @@ function requireTelegram(req, res, next) {
 async function ensureUser(client, user) {
   const id = String(user.id);
 
-  await client.query(
+  // A referral is eligible only on the user's first-ever registration.
+  const inserted = await client.query(
     `INSERT INTO users (telegram_id, username, first_name, last_seen_at)
      VALUES ($1, $2, $3, NOW())
-     ON CONFLICT (telegram_id) DO UPDATE SET
-       username = EXCLUDED.username,
-       first_name = EXCLUDED.first_name,
-       last_seen_at = NOW()`,
+     ON CONFLICT (telegram_id) DO NOTHING
+     RETURNING telegram_id`,
     [id, user.username || null, user.first_name || null]
   );
 
-  return id;
+  const isNew = inserted.rowCount === 1;
+
+  if (!isNew) {
+    await client.query(
+      `UPDATE users
+       SET username = $2, first_name = $3, last_seen_at = NOW()
+       WHERE telegram_id = $1`,
+      [id, user.username || null, user.first_name || null]
+    );
+  }
+
+  return { id, isNew };
 }
 
 function getReferrer(startParam) {
@@ -222,8 +232,8 @@ app.get('/api/referrals', requireTelegram, requireSubscription, async (req, res)
   try {
     await client.query('BEGIN');
 
-    const userId = await ensureUser(client, req.telegram.user);
-    await registerReferral(client, userId, req.telegram.startParam);
+    const { id: userId, isNew } = await ensureUser(client, req.telegram.user);
+    if (isNew) await registerReferral(client, userId, req.telegram.startParam);
 
     const result = await client.query(
       `SELECT u.username, u.first_name, r.joined_at,
@@ -261,8 +271,8 @@ app.get('/api/case/status', requireTelegram, requireSubscription, async (req, re
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    const userId = await ensureUser(client, req.telegram.user);
-    await registerReferral(client, userId, req.telegram.startParam);
+    const { id: userId, isNew } = await ensureUser(client, req.telegram.user);
+    if (isNew) await registerReferral(client, userId, req.telegram.startParam);
     const result = await client.query(
       'SELECT prize, opened_at FROM cases WHERE telegram_id = $1',
       [userId]
@@ -289,8 +299,8 @@ app.post('/api/case/open', requireTelegram, requireSubscription, async (req, res
   try {
     await client.query('BEGIN');
 
-    const userId = await ensureUser(client, req.telegram.user);
-    await registerReferral(client, userId, req.telegram.startParam);
+    const { id: userId, isNew } = await ensureUser(client, req.telegram.user);
+    if (isNew) await registerReferral(client, userId, req.telegram.startParam);
 
     const existing = await client.query(
       'SELECT prize, opened_at FROM cases WHERE telegram_id = $1',
