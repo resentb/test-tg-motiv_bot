@@ -334,23 +334,71 @@ document.querySelectorAll('.nav button[data-v]').forEach(button=>{
 });
 
 /* ===== Рулетка ===== */
-function openCase(){
+async function openCase(){
   if(busy)return;
   if(st.prize)return render3();
+
+  if(!inTG || !tg || !tg.initData){
+    alert('Открой приложение через Telegram.');
+    return;
+  }
+
   busy=true;
-  const pv=STARS[Math.floor(Math.random()*STARS.length)],prize={n:pv+' звёзд',v:pv};
   show('s2');
-  const reel=$('#reel'),N=48,T=40,arr=[];
-  for(let k=0;k<N;k++)arr.push(k===T?pv:STARS[Math.floor(Math.random()*STARS.length)]);
-  reel.innerHTML=arr.map(v=>`<div class="cell${v>=350?' hi':''}"><svg class="ts coin"><use href="#tgstar"/></svg><em>${v}</em></div>`).join('');
-  reel.style.transition='none';reel.style.transform='translateX(0)';
-  void reel.offsetWidth;
-  const x=T*120+55-$('#win').clientWidth/2+(Math.random()*60-30);
-  reel.style.transition='transform 5.5s cubic-bezier(.1,.75,.12,1)';
-  reel.style.transform=`translateX(${-x}px)`;
-  let done=false;const fin=()=>{if(done)return;done=true;finish(prize)};
-  reel.addEventListener('transitionend',fin,{once:true});
-  setTimeout(fin,6500);
+
+  try{
+    const response=await fetch(API_BASE+'/case/open',{
+      method:'POST',
+      headers:{
+        'Authorization':'tma '+tg.initData
+      }
+    });
+
+    const data=await response.json();
+
+    if(!response.ok){
+      throw new Error(data.error||'Ошибка сервера');
+    }
+
+    const pv=Number(data.prize);
+
+    if(!STARS.includes(pv)){
+      throw new Error('Сервер вернул неизвестный приз');
+    }
+
+    const prize={n:pv+' звёзд',v:pv};
+    const reel=$('#reel'),N=48,T=40,arr=[];
+
+    for(let k=0;k<N;k++){
+      arr.push(k===T?pv:STARS[Math.floor(Math.random()*STARS.length)]);
+    }
+
+    reel.innerHTML=arr.map(v=>`<div class="cell${v>=350?' hi':''}"><svg class="ts coin"><use href="#tgstar"/></svg><em>${v}</em></div>`).join('');
+    reel.style.transition='none';
+    reel.style.transform='translateX(0)';
+    void reel.offsetWidth;
+
+    const x=T*120+55-$('#win').clientWidth/2+(Math.random()*60-30);
+
+    reel.style.transition='transform 5.5s cubic-bezier(.1,.75,.12,1)';
+    reel.style.transform=`translateX(${-x}px)`;
+
+    let done=false;
+    const fin=()=>{
+      if(done)return;
+      done=true;
+      finish(prize);
+    };
+
+    reel.addEventListener('transitionend',fin,{once:true});
+    setTimeout(fin,6500);
+
+  }catch(error){
+    console.error(error);
+    busy=false;
+    show('s1');
+    alert('Не удалось открыть кейс. Попробуй ещё раз через несколько секунд.');
+  }
 }
 function finish(prize){
   st={...st,prize,ts:Date.now()};
