@@ -59,7 +59,7 @@ function verifyInitData(initData) {
   const data = [...params.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, value]) => key + '=' + value)
-    .join('\\n');
+    .join('\n');
 
   const secret = crypto
     .createHmac('sha256', 'WebAppData')
