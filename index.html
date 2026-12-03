@@ -469,10 +469,16 @@ function confetti(){
 }
 
 async function initApp(){
+  // Сначала мгновенно показываем Telegram-профиль и локальный кэш.
+  // Запрос к Render/SQL выполняется в фоне и не блокирует первый экран.
+  refresh();
+  if(st.prize)render3();
+
   if(inTG&&tg&&tg.initData){
     try{
       const response=await fetch(API_BASE+'/case/status',{
-        headers:{'Authorization':'tma '+tg.initData}
+        headers:{'Authorization':'tma '+tg.initData},
+        cache:'no-store'
       });
       const data=await response.json();
 
@@ -496,16 +502,15 @@ async function initApp(){
       }
 
       save();
+      refresh();
+      if(st.prize)render3();
     }catch(error){
       console.error('Case status error:',error);
+      // Не сбрасываем уже показанный кэш из-за временной задержки сервера.
       toast('Не удалось обновить результат с сервера');
     }
   }
-
-  refresh();
-  if(st.prize)render3();
 }
-
 initApp();
 </script>
 </body>
