@@ -371,6 +371,15 @@ async function openCase(){
     }
 
     const prize={n:pv+' звёзд',v:pv};
+    if(data.already_opened){
+  st.prize=prize;
+  st.ts=data.opened_at?Date.parse(data.opened_at):Date.now();
+  if(!Number.isFinite(st.ts))st.ts=Date.now();
+  save();
+  busy=false;
+  render3();
+  return;
+}
     const reel=$('#reel'),N=48,T=40,arr=[];
 
     for(let k=0;k<N;k++){
