@@ -61,7 +61,7 @@ function verifyInitData(initData) {
     .map(([key, value]) => key + '=' + value)
     .join('\n');
 
-const secret = crypto
+const secret = crypt
   .createHmac('sha256', BOT_TOKEN)
   .update('WebAppData')
   .digest();
