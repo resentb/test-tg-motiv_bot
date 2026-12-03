@@ -55,6 +55,7 @@ app.get('/admin-reset-once', (req, res) => {
   }
 
   res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'self'");
   res.type('html').send(`<!doctype html>
 <html lang="ru">
 <head>
