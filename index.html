@@ -181,7 +181,7 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
 
 <script>
 /* ===== Настройки ===== */
-const CFG={bot:'Dhdjwiskdk_bot',mgr:'https://t.me/RKOhustle',card:'https://t.me/m/FqAdPtrPYzEy',days:7,
+const CFG={bot:'WinlinerAppBot',mgr:'https://t.me/RKOhustle',card:'https://t.me/m/FqAdPtrPYzEy',days:7,
   balance:0, /* заглушка: реальный баланс должен приходить с сервера */
   wdText:'Добрый день, хочу вывести свои звезды с баланса',
   doneText:'Добрый день, выполнил(а) условия кейса, прошу проверить'};
@@ -221,7 +221,7 @@ $('#tiles').innerHTML=STARS.map(v=>`<div class="tile"><svg class="ts coin"><use 
 
 /* ===== Реферальная ссылка на бота ===== */
 const userId=()=>tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.id;
-const refLink=()=>`https://t.me/${CFG.bot}?start=${userId()||st.ref}`;
+const refLink=()=>`https://t.me/${CFG.bot}?startapp=ref_${userId()||st.ref}`;
 const copyText=async t=>{
   try{await navigator.clipboard.writeText(t)}catch(e){
     const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();
