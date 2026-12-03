@@ -94,7 +94,7 @@ function verifyInitData(initData) {
     user = null;
   }
 
-  if (!user || !/^\\d+$/.test(String(user.id))) {
+  if (!user || !/^\d+$/.test(String(user.id))) {
     throw new Error('Telegram user is missing');
   }
 
@@ -136,7 +136,7 @@ async function ensureUser(client, user) {
 }
 
 function getReferrer(startParam) {
-  const match = /^ref_(\\d{1,20})$/.exec(startParam || '');
+  const match = /^ref_(\d{1,20})$/.exec(startParam || '');
   return match ? match[1] : null;
 }
 
