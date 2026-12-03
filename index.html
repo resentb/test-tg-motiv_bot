@@ -156,7 +156,7 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
         <div style="color:var(--mu);font-size:13px">Загрузка списка друзей…</div>
       </div>
       <p class="fine" style="text-align:left">Друг засчитывается только после того, как откроет бесплатный кейс FREE PACK. Статус подтверждается сервером.</p>
-      <button class="btn alt" id="refreshfriends" type="button" style="margin-top:12px">Обновить список</button>
+      <p class="fine" id="friendsautostatus" style="margin-top:12px">Список обновляется автоматически, пока эта вкладка открыта.</p>
     </div>
     <div class="btns"><button class="btn" id="copy2">Скопировать ссылку</button><button class="btn alt" id="share">Поделиться в Telegram</button></div>
     <p class="fine">Выполнение шагов проверяет менеджер.</p>
@@ -267,7 +267,9 @@ function openMgr(text){
 
 /* ===== Приглашённые друзья: только серверное подтверждение ===== */
 let referralStatus={friends:[],qualified_count:0,available:false};
-async function loadFriends(){
+let friendsLoading=false;
+let currentView='cases';
+async function loadFriends({silent=false}={}){
   const list=$('#friendslist'),count=$('#refcount');
   if(!list||!count)return;
   list.innerHTML='<div style="color:var(--mu);font-size:13px">Загружаем список…</div>';
@@ -328,6 +330,7 @@ function syncReferralRequirement(){
 
 /* ===== Навигация ===== */
 function go(v){
+  currentView=v;
   document.querySelectorAll('.nav button[data-v]').forEach(x=>{const a=x.dataset.v===v;x.classList.toggle('on',a);a?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current')});
   try{refresh()}catch(e){console.error(e)}
   if(v==='cases')return busy?show('s2'):show('s1');
@@ -450,7 +453,16 @@ function tick(){
 /* ===== Кнопки ===== */
 $('#copy').onclick=$('#copy2').onclick=copyLink;
 $('#share').onclick=()=>openTG('https://t.me/share/url?url='+encodeURIComponent(refLink())+'&text='+encodeURIComponent('Забирай бесплатный кейс со звёздами!'));
-$('#refreshfriends').onclick=loadFriends;
+// Automatic refresh only while the Friends tab is visible.
+setInterval(()=>{
+  if(currentView==='friends'&&!document.hidden)loadFriends({silent:true});
+},25000);
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&currentView==='friends')loadFriends({silent:true});
+});
+window.addEventListener('focus',()=>{
+  if(currentView==='friends')loadFriends({silent:true});
+});
 if(inTG)['card','mgr'].forEach(id=>$('#'+id).addEventListener('click',e=>{e.preventDefault();tg.openTelegramLink($('#'+id).href)}));
 $('#open').onclick=openCase;
 
