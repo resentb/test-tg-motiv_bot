@@ -61,10 +61,10 @@ function verifyInitData(initData) {
     .map(([key, value]) => key + '=' + value)
     .join('\n');
 
-  const secret = crypto
-    .createHmac('sha256', 'WebAppData')
-    .update(BOT_TOKEN)
-    .digest();
+const secret = crypto
+  .createHmac('sha256', BOT_TOKEN)
+  .update('WebAppData')
+  .digest();
 
   const expected = crypto
     .createHmac('sha256', secret)
