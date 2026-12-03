@@ -226,7 +226,7 @@ $('#tiles').innerHTML=STARS.map(v=>`<div class="tile"><svg class="ts coin"><use 
 
 /* ===== Реферальная ссылка на бота ===== */
 const userId=()=>tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.id;
-const refLink=()=>`https://t.me/${CFG.bot}?startapp=ref_${userId()||st.ref}`;
+const refLink=()=>`https://t.me/${CFG.bot}?start=ref_${userId()||st.ref}`;
 const copyText=async t=>{
   try{await navigator.clipboard.writeText(t)}catch(e){
     const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();
