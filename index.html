@@ -187,8 +187,13 @@ const CFG={bot:'WinlinerAppBot',mgr:'https://t.me/RKOhustle',card:'https://t.me/
   doneText:'Добрый день, выполнил(а) условия кейса, прошу проверить'};
 const STARS=[50,100,150,250,350,500];
 const STEPS=['Пригласить 3 друзей по своей ссылке. Каждый приглашённый друг обязан запустить бота и открыть этот же бесплатный кейс.','Получить у менеджера персональную ссылку Альфа-Банка и оформить бесплатную карту (с 14 лет, по правилам банка).','Написать менеджеру в Telegram, чтобы получить звёзды.'];
-const KEY='freepack_state_v3';
-// РЕЖИМ ТЕСТИРОВАНИЯ: очищать локальный прогресс при каждом запуске приложения.
+const TELEGRAM_USER_ID=(()=>{
+  const w=window.Telegram&&window.Telegram.WebApp;
+  return w&&w.initDataUnsafe&&w.initDataUnsafe.user&&w.initDataUnsafe.user.id
+    ?String(w.initDataUnsafe.user.id)
+    :'no-telegram';
+})();
+const KEY='freepack_state_v3_'+TELEGRAM_USER_ID;// РЕЖИМ ТЕСТИРОВАНИЯ: очищать локальный прогресс при каждом запуске приложения.
 // Перед публикацией обязательно переключить на false.
 const TEST_RESET_ON_START=false;
 // Серверный API должен проверять Telegram initData и учитывать приглашённых
