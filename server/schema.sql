@@ -18,9 +18,23 @@ ON referrals(referrer_id);
 
 CREATE TABLE IF NOT EXISTS cases (
   telegram_id BIGINT PRIMARY KEY REFERENCES users(telegram_id) ON DELETE CASCADE,
-  prize INTEGER NOT NULL CHECK (prize IN (50, 100, 150, 250, 350, 500)),
+  prize INTEGER NOT NULL CONSTRAINT cases_prize_check_v2 CHECK (prize IN (50, 100, 150, 200, 250, 300, 350, 400, 500, 600, 700)),
   opened_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Non-destructive migration: old prizes remain valid; new draws use PRIZES in server.js.
+DO $
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'cases'::regclass AND conname = 'cases_prize_check_v2'
+  ) THEN
+    ALTER TABLE cases DROP CONSTRAINT IF EXISTS cases_prize_check;
+    ALTER TABLE cases ADD CONSTRAINT cases_prize_check_v2
+      CHECK (prize IN (50, 100, 150, 200, 250, 300, 350, 400, 500, 600, 700));
+  END IF;
+END
+$;
 
 -- One claim per opened case. The paid state is the durable, unique prize credit.
 CREATE TABLE IF NOT EXISTS case_claims (

@@ -156,7 +156,7 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
     <div class="chips"><button class="chip" id="odds2"><b>⚖</b>Шансы равные</button></div>
     <div class="promo-intro">
       <h2>Твои звёзды уже ждут тебя!</h2>
-      <p class="promo-lead">Открывай FREE PACK и выигрывай от <strong>50 до 500</strong> <svg class="ts"><use href="#tgstar"/></svg></p>
+      <p class="promo-lead">Открывай FREE PACK и выигрывай от <strong>100 до 700</strong> <svg class="ts"><use href="#tgstar"/></svg></p>
       <div class="promo-features">
         <div class="promo-feature">
           <span class="promo-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8H7.5A2.5 2.5 0 1 1 10 5.5L12 8Zm0 0h4.5A2.5 2.5 0 1 0 14 5.5L12 8Z"/></svg></span>
@@ -177,7 +177,7 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
     <details class="promo-details">
       <summary>Подробные условия программы</summary>
       <ul>
-        <li>Кейс бесплатный. В нём звёзды <svg class="ts"><use href="#tgstar"/></svg> от 50 до 500, все варианты равновероятны. Других призов в ленте нет.</li>
+        <li>Кейс бесплатный. В нём звёзды <svg class="ts"><use href="#tgstar"/></svg> от 100 до 700: 100, 200, 300, 400, 500, 600 и 700 звёзд. Все семь вариантов равновероятны (1 из 7). Других призов в ленте нет.</li>
         <li>Для получения выигрыша за 7 дней пригласи 3 друзей, которые подпишутся на канал и откроют кейс, и выполни персональное задание менеджера — оформление бесплатной дебетовой карты Альфа-Банка по его ссылке или другое заранее согласованное задание. После проверки менеджер начислит приз.</li>
         <li>Реферальный заработок: с четвёртого подтверждённого друга по 30 звёзд за каждого. Вывести любые звёзды можно только после однократного подтверждения задания менеджером. Повторно оформлять карту для следующих выводов не нужно.</li>
         <li>Мы партнёр банка и получаем от него вознаграждение за клиентов, оформивших карту. Часть вознаграждения мы передаём в виде призов.</li>
@@ -185,7 +185,7 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
       </ul>
     </details>
     <p class="fine">Нажимая кнопку, вы подтверждаете, что ознакомились с условиями программы.</p>
-    <div class="row"><h2>Содержимое</h2><span class="chip">6</span></div>
+    <div class="row"><h2>Содержимое</h2><span class="chip" id="prizeCount">7</span></div>
     <div class="grid" id="tiles"></div>
   </section>
 
@@ -309,7 +309,9 @@ const CFG={bot:'WinlinerAppBot',mgr:'https://t.me/RKOhustle',days:7,
   wdText:'Добрый день, хочу вывести свои звезды с баланса',
   taskText:'Добрый день! Хочу получить персональное задание для получения звёзд FREE PACK.',
   doneText:'Добрый день! Я выполнил(а) условия FREE PACK. Прошу проверить и начислить звёзды на баланс.'};
-const STARS=[50,100,150,250,350,500];
+const STARS=[100,200,300,400,500,600,700];
+const LEGACY_STARS=[50,150,250,350]; // Previously opened cases remain valid.
+const validSavedPrize=v=>STARS.includes(v)||LEGACY_STARS.includes(v);
 const STEPS=[
   {title:'Пригласи трёх друзей',description:'Пусть друзья подпишутся на канал и откроют кейс по твоей ссылке.'},
   {title:'Получи персональное задание',description:'Менеджер выдаст ссылку на бесплатное оформление дебетовой карты Альфа-Банка или согласует доступное альтернативное задание.'}
@@ -398,9 +400,10 @@ if(!Array.isArray(st.checks)||st.checks.length!==2){st.checks=[false,false];st.t
 if(!st.first){st.first=Date.now();save()}
 const show=id=>{['s1','s2','s3','s4','s5','s6','s7'].forEach(x=>$('#'+x).hidden=x!==id);scrollTo(0,0)};
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2800)}
-const odds=()=>toast('Шансы равные: каждый из 6 призов выпадает с вероятностью 1 из 6');
+const odds=()=>toast(`Шансы равные: каждый из ${STARS.length} призов выпадает с вероятностью 1 из ${STARS.length}`);
+$('#prizeCount').textContent=String(STARS.length);
 ['odds1','odds2'].forEach(id=>$('#'+id).onclick=odds);
-$('#tiles').innerHTML=STARS.map(v=>`<div class="tile"><svg class="ts coin"><use href="#tgstar"/></svg><div class="num">${v}</div><small>шанс 1 из 6</small></div>`).join('');
+$('#tiles').innerHTML=STARS.map(v=>`<div class="tile"><svg class="ts coin"><use href="#tgstar"/></svg><div class="num">${v}</div><small>шанс 1 из ${STARS.length}</small></div>`).join('');
 
 /* ===== Реферальная ссылка на бота ===== */
 const userId=()=>tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.id;
@@ -606,7 +609,7 @@ async function openCase(){
 
     const pv=Number(data.prize);
 
-    if(!STARS.includes(pv)){
+    if(!validSavedPrize(pv)){
       throw new Error('Сервер вернул неизвестный приз');
     }
 
@@ -627,7 +630,7 @@ async function openCase(){
       arr.push(k===T?pv:STARS[Math.floor(Math.random()*STARS.length)]);
     }
 
-    reel.innerHTML=arr.map(v=>`<div class="cell${v>=350?' hi':''}"><svg class="ts coin"><use href="#tgstar"/></svg><em>${v}</em></div>`).join('');
+    reel.innerHTML=arr.map(v=>`<div class="cell${v>=500?' hi':''}"><svg class="ts coin"><use href="#tgstar"/></svg><em>${v}</em></div>`).join('');
     reel.style.transition='none';
     reel.style.transform='translateX(0)';
     void reel.offsetWidth;
@@ -832,7 +835,7 @@ async function initApp(){
       if(busy){await loadFriends({silent:true});return;}
       if(data.opened){
         const pv=Number(data.prize);
-        if(!STARS.includes(pv)){
+        if(!validSavedPrize(pv)){
           throw new Error('Сервер вернул неизвестный приз');
         }
 
