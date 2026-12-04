@@ -45,3 +45,44 @@ CREATE TABLE IF NOT EXISTS case_claim_events (
   stars INTEGER NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- A verified task permanently unlocks withdrawals; it is independent of case expiry.
+CREATE TABLE IF NOT EXISTS task_verifications (
+  telegram_id BIGINT PRIMARY KEY REFERENCES users(telegram_id) ON DELETE CASCADE,
+  offer TEXT NOT NULL CHECK (length(trim(offer)) > 0),
+  verified_by BIGINT NOT NULL,
+  verified_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+INSERT INTO task_verifications(telegram_id,offer,verified_by,verified_at)
+SELECT telegram_id,'Альфа-Банк / ранее подтверждённое задание',COALESCE(reviewed_by,telegram_id),COALESCE(reviewed_at,NOW())
+FROM case_claims WHERE status='paid' ON CONFLICT(telegram_id) DO NOTHING;
+CREATE TABLE IF NOT EXISTS withdrawals (
+  id BIGSERIAL PRIMARY KEY,
+  telegram_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
+  stars INTEGER NOT NULL CHECK(stars>0),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','paid','rejected')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  decided_at TIMESTAMPTZ,
+  decided_by BIGINT,
+  note TEXT NOT NULL DEFAULT ''
+);
+CREATE UNIQUE INDEX IF NOT EXISTS withdrawals_one_pending ON withdrawals(telegram_id) WHERE status='pending';
+CREATE TABLE IF NOT EXISTS balance_adjustments (
+  id BIGSERIAL PRIMARY KEY,
+  telegram_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
+  actor_id BIGINT NOT NULL,
+  delta INTEGER NOT NULL CHECK(delta<>0),
+  reason TEXT NOT NULL CHECK(length(trim(reason))>0),
+  request_key TEXT NOT NULL UNIQUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS balance_adjustments_user_idx ON balance_adjustments(telegram_id);
+CREATE INDEX IF NOT EXISTS withdrawals_user_idx ON withdrawals(telegram_id);
+CREATE TABLE IF NOT EXISTS notification_outbox (
+  id BIGSERIAL PRIMARY KEY,
+  chat_id BIGINT NOT NULL,
+  message TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  next_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  sent_at TIMESTAMPTZ
+);

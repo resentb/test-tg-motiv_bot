@@ -252,6 +252,7 @@ app.get('/api/referrals', requireTelegram, requireSubscription, async (req, res)
     );
 
     const claim = await getClaim(client, userId);
+    const wallet = await getWallet(client, userId);
     await client.query('COMMIT');
     res.setHeader('Cache-Control', 'no-store');
 
@@ -270,7 +271,7 @@ app.get('/api/referrals', requireTelegram, requireSubscription, async (req, res)
       referral_reward: REFERRAL_REWARD,
       referral_earned: paidCount * REFERRAL_REWARD,
       case_earned: claim.credited_stars,
-      balance: paidCount * REFERRAL_REWARD + claim.credited_stars,
+      ...wallet,
       claim,
       is_admin: isAdmin(userId)
     });
@@ -417,6 +418,7 @@ app.post('/api/claim/submit', requireTelegram, requireSubscription, transaction(
   if(await qualifiedReferrals(client,id)<FREE_REFERRALS) throw apiError(409,'Необходимо пригласить трёх друзей');
   await client.query("UPDATE case_claims SET status='review',submitted_at=NOW(),note='',revision=revision+1 WHERE telegram_id=$1",[id]);
   await claimEvent(client,id,id,'submit');
+  await notifyAdmins(client,'FREE PACK: новая заявка на проверку. Telegram ID: '+id);
   return {claim:await getClaim(client,id)};
 }));
 app.get('/api/admin/users', requireTelegram, requireAdmin, transaction(async(client,req)=>{
@@ -427,19 +429,32 @@ app.get('/api/admin/users', requireTelegram, requireAdmin, transaction(async(cli
     (SELECT COUNT(*)::int FROM users) AS users,
     (SELECT COUNT(*)::int FROM cases) AS cases,
     (SELECT COUNT(*)::int FROM case_claims WHERE status='review') AS review,
-    (SELECT COALESCE(SUM(credited_stars),0)::bigint FROM case_claims) AS credited`)).rows[0];
+    (SELECT COALESCE(SUM(credited_stars),0)::bigint FROM case_claims) AS credited,
+    (SELECT COUNT(*)::int FROM task_verifications) AS verified,
+    (SELECT COUNT(*)::int FROM case_claims) AS requested,
+    (SELECT COUNT(*)::int FROM case_claims WHERE submitted_at IS NOT NULL) AS submitted,
+    (SELECT COUNT(*)::int FROM withdrawals WHERE status='pending') AS pending,
+    (SELECT COALESCE(SUM(stars),0)::bigint FROM withdrawals WHERE status='paid') AS withdrawn`)).rows[0];
   const {rows}=await client.query(`SELECT u.telegram_id::text AS id,u.username,u.first_name,
       c.prize,c.opened_at,COALESCE(cc.status,'none') AS status,cc.note,cc.submitted_at,cc.requested_at,
       COALESCE(cc.revision,0) AS revision,COALESCE(cc.credited_stars,0) AS case_earned,
       r.qualified_count,
       GREATEST(r.qualified_count-3,0)*30 AS referral_earned,
-      COALESCE(cc.credited_stars,0)+GREATEST(r.qualified_count-3,0)*30 AS balance
+      COALESCE(cc.credited_stars,0)+GREATEST(r.qualified_count-3,0)*30+COALESCE(a.delta,0)-COALESCE(w.paid,0) AS balance,
+      COALESCE(w.reserved,0) AS reserved,
+      tv.offer, (tv.telegram_id IS NOT NULL OR cc.status='paid') IS TRUE AS unlocked,
+      (c.opened_at+INTERVAL '7 days'>NOW()) IS TRUE AS active,
+      pw.id::text AS withdrawal_id,pw.stars AS withdrawal_stars
     FROM users u LEFT JOIN cases c ON c.telegram_id=u.telegram_id
     LEFT JOIN case_claims cc ON cc.telegram_id=u.telegram_id
+    LEFT JOIN task_verifications tv ON tv.telegram_id=u.telegram_id
+    LEFT JOIN LATERAL (SELECT COALESCE(SUM(delta),0)::int AS delta FROM balance_adjustments WHERE telegram_id=u.telegram_id) a ON TRUE
+    LEFT JOIN LATERAL (SELECT COALESCE(SUM(stars) FILTER(WHERE status='paid'),0)::int AS paid,COALESCE(SUM(stars) FILTER(WHERE status='pending'),0)::int AS reserved FROM withdrawals WHERE telegram_id=u.telegram_id) w ON TRUE
+    LEFT JOIN withdrawals pw ON pw.telegram_id=u.telegram_id AND pw.status='pending'
     LEFT JOIN LATERAL (SELECT COUNT(*)::int AS qualified_count FROM referrals r
       JOIN cases ic ON ic.telegram_id=r.invited_id WHERE r.referrer_id=u.telegram_id) r ON TRUE
     WHERE ($1='' OR u.telegram_id::text=$1 OR strpos(lower(COALESCE(u.username,'')),lower(ltrim($1,'@')))>0 OR strpos(lower(COALESCE(u.first_name,'')),lower($1))>0)
-      AND ($2='all' OR COALESCE(cc.status,'none')=$2)
+      AND ($2='all' OR ($2='withdrawals' AND pw.id IS NOT NULL) OR COALESCE(cc.status,'none')=$2)
     ORDER BY (cc.status='review') DESC NULLS LAST,cc.submitted_at DESC NULLS LAST,u.created_at DESC,u.telegram_id DESC
     LIMIT 51 OFFSET $3`,[q,filter,offset]);
   return {stats,users:rows.slice(0,50),has_more:rows.length>50};
@@ -450,18 +465,154 @@ app.post('/api/admin/decision',requireTelegram,requireAdmin,transaction(async(cl
   const action=req.body?.action;
   const revision=req.body?.revision;
   const note=String(req.body?.note||'').trim().slice(0,500);
-  if(!/^\d{1,19}$/.test(id)||!['approve','rework'].includes(action)||!Number.isInteger(revision)) throw apiError(400,'Некорректная заявка');
+  if(!/^\d{1,19}$/.test(id)||!['approve','rework','queue'].includes(action)||!Number.isInteger(revision)) throw apiError(400,'Некорректная заявка');
   if(action==='rework'&&!note) throw apiError(400,'Укажи причину возврата');
+  await lockUser(client,id);
   const c=await lockCase(client,id);
   const old=await getClaim(client,id);
   if(old.status==='paid'&&action==='approve') return {claim:old};
-  if(old.status!=='review'||old.revision!==revision) throw apiError(409,'Заявка изменилась. Обнови список.');
+  if(old.revision!==revision) throw apiError(409,'Заявка изменилась. Обнови список.');
+  if(action==='queue'){
+    if(old.status==='review') return {claim:old};
+    if(old.status==='paid'||!c.active) throw apiError(409,'Кейс уже начислен или срок истёк');
+    if(await qualifiedReferrals(client,id)<FREE_REFERRALS) throw apiError(409,'Необходимо три подтверждённых друга');
+    await client.query("INSERT INTO case_claims(telegram_id,status,submitted_at) VALUES($1,'review',NOW()) ON CONFLICT(telegram_id) DO UPDATE SET status='review',submitted_at=NOW(),note='',revision=case_claims.revision+1",[id]);
+    await claimEvent(client,id,actor,'admin_queue');
+    return {claim:await getClaim(client,id)};
+  }
+  if(action==='rework'&&old.status!=='review') throw apiError(409,'Сначала отправь заявку на проверку');
+  if(action==='approve'&&old.status!=='review'&&!c.active) throw apiError(409,'Срок кейса истёк; можно подтвердить задание отдельно для вывода');
+  if(action==='approve'){
+    await verifyTask(client,id,actor,String(req.body?.offer||'').trim().slice(0,150));
+    if(old.status==='none') await client.query("INSERT INTO case_claims(telegram_id,status) VALUES($1,'task')",[id]);
+  }
   if(action==='approve'&&await qualifiedReferrals(client,id)<FREE_REFERRALS) throw apiError(409,'Недостаточно подтверждённых друзей');
   const status=action==='approve'?'paid':'rework';
   const stars=action==='approve'?c.prize:0;
   await client.query('UPDATE case_claims SET status=$2,credited_stars=$3,note=$4,reviewed_at=NOW(),reviewed_by=$5,revision=revision+1 WHERE telegram_id=$1',[id,status,stars,note,actor]);
   await claimEvent(client,id,actor,action,note,stars);
+  await enqueueNotice(client,id,action==='approve'?'FREE PACK: выигрыш '+stars+' звёзд начислен. Вывод разблокирован.':'FREE PACK: заявка на доработке. '+note);
   return {claim:await getClaim(client,id)};
+}));
+
+
+async function lockUser(client,id) {
+  if(!/^\d{1,19}$/.test(id)) throw apiError(400,'Некорректный ID');
+  const r=await client.query('SELECT telegram_id FROM users WHERE telegram_id=$1 FOR UPDATE',[id]);
+  if(!r.rowCount) throw apiError(404,'Пользователь не найден');
+}
+async function getWallet(client,id) {
+  const {rows:[r]}=await client.query(`SELECT
+    GREATEST((SELECT COUNT(*)::int FROM referrals r JOIN cases c ON c.telegram_id=r.invited_id WHERE r.referrer_id=$1)-3,0)*30 AS referral,
+    COALESCE((SELECT credited_stars FROM case_claims WHERE telegram_id=$1),0) AS prize,
+    COALESCE((SELECT SUM(delta)::int FROM balance_adjustments WHERE telegram_id=$1),0) AS adjustment,
+    COALESCE((SELECT SUM(stars)::int FROM withdrawals WHERE telegram_id=$1 AND status='paid'),0) AS paid,
+    COALESCE((SELECT SUM(stars)::int FROM withdrawals WHERE telegram_id=$1 AND status='pending'),0) AS reserved,
+    EXISTS(SELECT 1 FROM task_verifications WHERE telegram_id=$1) OR EXISTS(SELECT 1 FROM case_claims WHERE telegram_id=$1 AND status='paid') AS unlocked,
+    (SELECT offer FROM task_verifications WHERE telegram_id=$1) AS offer`,[id]);
+  const balance=r.referral+r.prize+r.adjustment-r.paid;
+  return {balance,reserved:r.reserved,withdrawn:r.paid,withdraw_unlocked:r.unlocked,withdraw_available:r.unlocked?Math.max(0,balance-r.reserved):0,verified_offer:r.offer};
+}
+async function verifyTask(client,id,actor,offer) {
+  const w=await getWallet(client,id);
+  if(w.withdraw_unlocked)return false;
+  if(!offer)throw apiError(400,'Укажи название фактически выполненного задания');
+  await client.query('INSERT INTO task_verifications(telegram_id,offer,verified_by) VALUES($1,$2,$3) ON CONFLICT(telegram_id) DO NOTHING',[id,offer,actor]);
+  await enqueueNotice(client,id,'FREE PACK: персональное задание подтверждено. Вывод звёзд разблокирован.');
+  return true;
+}
+async function enqueueNotice(client,id,message) {
+  await client.query('INSERT INTO notification_outbox(chat_id,message) VALUES($1,$2)',[id,message]);
+}
+async function notifyAdmins(client,message) {
+  for(const id of ADMIN_IDS)await enqueueNotice(client,id,message);
+}
+let outboxBusy=false;
+async function sendNotices(){
+  if(outboxBusy||!BOT_TOKEN)return;
+  outboxBusy=true;
+  let c;
+  try{
+    c=await pool.connect();
+    await c.query('BEGIN');
+    const {rows}=await c.query("SELECT id,chat_id,message,attempts FROM notification_outbox WHERE sent_at IS NULL AND attempts<6 AND next_at<=NOW() ORDER BY id LIMIT 5 FOR UPDATE SKIP LOCKED");
+    for(const n of rows){
+      try{
+        const r=await fetch('https://api.telegram.org/bot'+BOT_TOKEN+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:String(n.chat_id),text:n.message}),signal:AbortSignal.timeout(5000)});
+        const data=await r.json();
+        if(!r.ok||!data.ok)throw Error('Telegram rejected notification');
+        await c.query('UPDATE notification_outbox SET sent_at=NOW() WHERE id=$1',[n.id]);
+      }catch(error){
+        await c.query("UPDATE notification_outbox SET attempts=attempts+1,next_at=NOW()+INTERVAL '2 minutes' WHERE id=$1",[n.id]);
+      }
+    }
+    await c.query('COMMIT');
+  }catch(error){if(c)await c.query('ROLLBACK').catch(()=>{});console.error('Notification outbox:',error.message)}
+  finally{if(c)c.release();outboxBusy=false}
+}
+app.post('/api/admin/verify-task',requireTelegram,requireAdmin,transaction(async(client,req)=>{
+  const id=String(req.body?.id||''),actor=String(req.telegram.user.id);
+  await lockUser(client,id);
+  await verifyTask(client,id,actor,String(req.body?.offer||'').trim().slice(0,150));
+  return {wallet:await getWallet(client,id)};
+}));
+app.post('/api/withdraw/request',requireTelegram,requireSubscription,transaction(async(client,req)=>{
+  const id=String(req.telegram.user.id);
+  await lockUser(client,id);
+  const wallet=await getWallet(client,id);
+  if(!wallet.withdraw_unlocked)throw apiError(403,'Сначала выполни задание у менеджера и дождись подтверждения');
+  if(wallet.reserved)throw apiError(409,'У тебя уже есть заявка на вывод');
+  const amount=req.body?.stars;
+  if(!Number.isSafeInteger(amount)||amount<=0||amount>wallet.withdraw_available)throw apiError(400,'Недостаточно доступных звёзд');
+  const {rows:[w]}=await client.query("INSERT INTO withdrawals(telegram_id,stars) VALUES($1,$2) RETURNING id::text,stars,status",[id,amount]);
+  await notifyAdmins(client,'FREE PACK: заявка на вывод #'+w.id+' — '+amount+' звёзд. Telegram ID: '+id);
+  return {withdrawal:w,wallet:await getWallet(client,id)};
+}));
+app.post('/api/admin/withdraw-decision',requireTelegram,requireAdmin,transaction(async(client,req)=>{
+  const wid=String(req.body?.withdrawal_id||''),actor=String(req.telegram.user.id),action=req.body?.action;
+  const note=String(req.body?.note||'').trim().slice(0,500);
+  if(!/^\d{1,19}$/.test(wid)||!['paid','rejected'].includes(action)||!note)throw apiError(400,'Укажи результат и комментарий');
+  const found=await client.query('SELECT telegram_id FROM withdrawals WHERE id=$1',[wid]);
+  if(!found.rowCount)throw apiError(404,'Заявка не найдена');
+  const id=String(found.rows[0].telegram_id);
+  await lockUser(client,id);
+  const {rows:[w]}=await client.query('SELECT * FROM withdrawals WHERE id=$1 FOR UPDATE',[wid]);
+  if(w.status===action)return {wallet:await getWallet(client,id)};
+  if(w.status!=='pending')throw apiError(409,'Заявка уже обработана');
+  await client.query('UPDATE withdrawals SET status=$2,note=$3,decided_by=$4,decided_at=NOW() WHERE id=$1',[wid,action,note,actor]);
+  await enqueueNotice(client,id,action==='paid'?'FREE PACK: вывод '+w.stars+' звёзд отмечен выплаченным.':'FREE PACK: заявка на вывод отклонена, звёзды снова доступны. '+note);
+  return {wallet:await getWallet(client,id)};
+}));
+app.post('/api/admin/adjust-balance',requireTelegram,requireAdmin,transaction(async(client,req)=>{
+  const id=String(req.body?.id||''),actor=String(req.telegram.user.id),delta=req.body?.delta;
+  const reason=String(req.body?.reason||'').trim().slice(0,500),key=String(req.body?.request_key||'');
+  if(!Number.isSafeInteger(delta)||delta===0||Math.abs(delta)>1000000||!reason||!/^[a-zA-Z0-9-]{10,100}$/.test(key))throw apiError(400,'Укажи целое число звёзд и причину');
+  await lockUser(client,id);
+  const prior=await client.query('SELECT telegram_id,actor_id,delta,reason FROM balance_adjustments WHERE request_key=$1',[key]);
+  if(prior.rowCount){const p=prior.rows[0];if(String(p.telegram_id)!==id||String(p.actor_id)!==actor||p.delta!==delta||p.reason!==reason)throw apiError(409,'Повторный идентификатор операции');return {wallet:await getWallet(client,id)}}
+  const wallet=await getWallet(client,id);
+  if(wallet.balance+delta<wallet.reserved)throw apiError(409,'Нельзя списать больше свободного баланса');
+  await client.query('INSERT INTO balance_adjustments(telegram_id,actor_id,delta,reason,request_key) VALUES($1,$2,$3,$4,$5)',[id,actor,delta,reason,key]);
+  return {wallet:await getWallet(client,id)};
+}));
+async function walletHistory(client,id){
+  const {rows}=await client.query(`WITH ranked AS (
+    SELECT r.invited_id,c.opened_at,ROW_NUMBER() OVER(ORDER BY c.opened_at,r.invited_id) AS n
+    FROM referrals r JOIN cases c ON c.telegram_id=r.invited_id WHERE r.referrer_id=$1
+  ) SELECT * FROM (
+    SELECT opened_at AS at,'Реферал' AS kind,30 AS stars,'Начислено' AS status,'ID друга: '||invited_id::text AS note FROM ranked WHERE n>3
+    UNION ALL SELECT COALESCE(reviewed_at,requested_at),'Выигрыш',credited_stars,'Начислено','' FROM case_claims WHERE telegram_id=$1 AND status='paid'
+    UNION ALL SELECT created_at,'Корректировка',delta,'Выполнено',reason FROM balance_adjustments WHERE telegram_id=$1
+    UNION ALL SELECT created_at,'Вывод',-stars,CASE status WHEN 'pending' THEN 'Зарезервировано' WHEN 'paid' THEN 'Выплачено' ELSE 'Возвращено' END,note FROM withdrawals WHERE telegram_id=$1
+    UNION ALL SELECT verified_at,'Задание',0,'Подтверждено',offer FROM task_verifications WHERE telegram_id=$1
+  ) history ORDER BY at DESC LIMIT 100`,[id]);
+  return rows;
+}
+app.get('/api/wallet/history',requireTelegram,requireSubscription,transaction(async(client,req)=>({history:await walletHistory(client,String(req.telegram.user.id))})));
+app.get('/api/admin/history',requireTelegram,requireAdmin,transaction(async(client,req)=>{
+  const id=String(req.query.id||'');
+  if(!/^\d{1,19}$/.test(id))throw apiError(400,'Некорректный ID');
+  return {history:await walletHistory(client,id)};
 }));
 
 app.get('/', (_req, res) => {
@@ -477,6 +628,8 @@ async function startServer() {
 
     app.listen(PORT, () => {
       console.log('FREE PACK API listening on port ' + PORT);
+      setInterval(sendNotices,15000).unref();
+      sendNotices();
     });
   } catch (error) {
     console.error('Database schema initialization failed:', error);
