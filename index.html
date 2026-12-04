@@ -112,6 +112,15 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
 .promo-details[open] summary{color:var(--gold);border-bottom:1px solid var(--line)}
 .promo-details ul{display:grid;gap:9px;padding:12px 18px 16px 30px;color:#c3c8d0;font-size:13px;line-height:1.5}
 .promo-details summary:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+
+.claim-steps label{align-items:flex-start;gap:12px;padding:15px}
+.claim-step-body{display:grid;gap:6px;min-width:0}
+.claim-step-body strong{font-size:16px;line-height:1.35}
+.claim-step-body small{font-size:13px;font-weight:600;line-height:1.45;color:#b4bac4}
+.claim-progress{font-size:12px;color:var(--lime);font-weight:800}
+.claim-steps input:disabled{opacity:.55}
+#task{font-size:16px}
+#done{font-size:16px}
 </style>
 </head>
 <body>
@@ -150,7 +159,7 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
       <summary>Подробные условия программы</summary>
       <ul>
         <li>Кейс бесплатный. В нём звёзды <svg class="ts"><use href="#tgstar"/></svg> от 50 до 500, все варианты равновероятны. Других призов в ленте нет.</li>
-        <li>Выигрыш из кейса начисляется после трёх шагов: пригласить 3 друзей, получить у менеджера персональную ссылку и оформить бесплатную карту Альфа-Банка, написать менеджеру. На это даётся 7 дней.</li>
+        <li>Для получения выигрыша за 7 дней пригласи 3 друзей, которые подпишутся на канал и откроют кейс, и выполни персональное задание менеджера — оформление бесплатной карты Альфа-Банка по его ссылке. После проверки менеджер начислит приз.</li>
         <li>Реферальный заработок: с четвёртого подтверждённого друга по 30 звёзд за каждого, без ограничения по числу приглашений.</li>
         <li>Мы партнёр банка и получаем от него вознаграждение за клиентов, оформивших карту. Часть вознаграждения мы передаём в виде призов.</li>
         <li>Карта оформляется по правилам банка; до 18 лет — с ведома родителей. Не передавайте карту, коды из СМС и доступ в банк другим людям.</li>
@@ -170,25 +179,25 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
   <section id="s3" hidden>
     <div class="res" style="margin-top:22px">
       <h2 id="prize3"></h2>
-      <p>Звёзды будут начислены после выполнения всех трёх шагов. Отметки ниже — для вас, проверку выполняет менеджер.</p>
+      <p>Осталось всего два шага! После выполнения условий и проверки менеджер начислит звёзды на баланс.</p>
     </div>
     <div class="timer" id="timer"></div>
-    <ul class="steps" id="steps"></ul>
+    <ul class="steps claim-steps" id="steps"></ul>
     <div class="btns">
-      <button class="btn" id="copy">Скопировать ссылку</button>
-      <a class="btn gold" id="card" target="_blank" rel="noopener">Оформить карту у партнёра</a>
-      <a class="btn alt" id="mgr" target="_blank" rel="noopener">Написать менеджеру</a>
-      <button class="btn gold" id="done" disabled>Я выполнил(а) все условия</button>
+      <button class="btn" id="copy">Пригласить друга</button>
+      <button class="btn gold" id="task">Получить задание у менеджера</button>
+      <button class="btn alt" id="done" disabled>Я выполнил(а) все условия</button>
     </div>
-    <div class="terms">
-      <h2>О программе</h2>
+    <details class="promo-details">
+      <summary>Подробные условия получения звёзд</summary>
       <ul>
-        <li>Мы партнёр Альфа-Банка. За клиентов, оформивших карту по нашей ссылке, банк платит нам вознаграждение, и часть мы отдаём в виде призов.</li>
-        <li>Карту открывайте только на себя и не передавайте её другим людям — иначе её могут использовать для чужих денег, а отвечать будете вы.</li>
-        <li>Ссылка на оформление карты персональная: её выдаёт менеджер. Нажмите «Оформить карту у партнёра» и напишите ему.</li>
-        <li>Условия карты и тарифы смотрите на сайте банка.</li>
+        <li>В зачёт идут три новых друга, подписавшихся на канал и открывших кейс по твоей ссылке.</li>
+        <li>Персональное задание — оформление бесплатной карты Альфа-Банка по ссылке менеджера. Возрастные требования и тарифы определяет банк; до 18 лет — с ведома родителей.</li>
+        <li>Мы получаем партнёрское вознаграждение от банка и делимся его частью в виде призов.</li>
+        <li>Не передавай карту, СМС-коды и доступ к банковскому аккаунту другим людям.</li>
+        <li>Отметки помогают следить за прогрессом. Менеджер проверяет выполнение условий перед начислением.</li>
       </ul>
-    </div>
+    </details>
   </section>
 
   <section id="s4" hidden>
@@ -248,12 +257,16 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
 
 <script>
 /* ===== Настройки ===== */
-const CFG={bot:'WinlinerAppBot',mgr:'https://t.me/RKOhustle',card:'https://t.me/m/FqAdPtrPYzEy',days:7,
+const CFG={bot:'WinlinerAppBot',mgr:'https://t.me/RKOhustle',days:7,
   balance:null, /* Серверный реферальный заработок; выплаты менеджера пока не учитываются. */
   wdText:'Добрый день, хочу вывести свои звезды с баланса',
-  doneText:'Добрый день, выполнил(а) условия кейса, прошу проверить'};
+  taskText:'Добрый день! Хочу получить персональное задание для получения звёзд FREE PACK.',
+  doneText:'Добрый день! Я выполнил(а) условия FREE PACK. Прошу проверить и начислить звёзды на баланс.'};
 const STARS=[50,100,150,250,350,500];
-const STEPS=['Пригласить 3 друзей по своей ссылке. Каждый приглашённый друг обязан запустить бота и открыть этот же бесплатный кейс.','Получить у менеджера персональную ссылку Альфа-Банка и оформить бесплатную карту (с 14 лет, по правилам банка).','Написать менеджеру в Telegram, чтобы получить звёзды.'];
+const STEPS=[
+  {title:'Пригласи трёх друзей',description:'Пусть друзья подпишутся на канал и откроют кейс по твоей ссылке.'},
+  {title:'Получи персональное задание',description:'Менеджер выдаст персональную ссылку для бесплатного оформления карты Альфа-Банка.'}
+];
 const TELEGRAM_USER_ID=(()=>{
   const w=window.Telegram&&window.Telegram.WebApp;
   return w&&w.initDataUnsafe&&w.initDataUnsafe.user&&w.initDataUnsafe.user.id
@@ -333,8 +346,8 @@ $('#gateCheck').onclick=checkSubscription;
 let st=null,busy=false;
 try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
-if(!st||!st.ref){st={ref:Math.random().toString(36).slice(2,10),checks:[false,false,false],first:Date.now(),...(st||{})};save()}
-if(!Array.isArray(st.checks)||st.checks.length!==3){st.checks=[false,false,false];save()}
+if(!st||!st.ref){st={ref:Math.random().toString(36).slice(2,10),checks:[false,false],first:Date.now(),...(st||{})};save()}
+if(!Array.isArray(st.checks)||st.checks.length!==2){st.checks=[false,false];st.taskRequested=false;save()}
 if(!st.first){st.first=Date.now();save()}
 const show=id=>{['s1','s2','s3','s4','s5'].forEach(x=>$('#'+x).hidden=x!==id);scrollTo(0,0)};
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2800)}
@@ -450,18 +463,23 @@ function escapeHTML(value){
   return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 function syncReferralRequirement(){
-  const first=$('#steps input[data-i="0"]');
-  if(!first)return;
+  const first=$('#steps input[data-i="0"]'),second=$('#steps input[data-i="1"]');
+  if(!first||!second)return;
   const qualified=referralStatus.available&&referralStatus.qualified_count>=3;
-  first.checked=!!qualified;
-  first.disabled=true;
-  if(st.checks)st.checks[0]=!!qualified;
+  const taskReady=!!st.taskRequested;
+  const expired=!!st.ts&&Date.now()>=st.ts+CFG.days*864e5;
+  if(referralStatus.available&&!qualified)st.checks[0]=false;
+  if(!taskReady)st.checks[1]=false;
+  first.checked=qualified&&!!st.checks[0];
+  second.checked=taskReady&&!!st.checks[1];
+  first.disabled=!qualified||!!st.submitted||expired;
+  second.disabled=!taskReady||!!st.submitted||expired;
+  $('#claimProgress').textContent=referralStatus.available?Math.min(referralStatus.qualified_count,3)+' / 3':'— / 3';
+  $('#taskProgress').textContent=taskReady?'Переход к менеджеру открыт':'Получи задание у менеджера';
+  $('#done').disabled=!(qualified&&taskReady&&st.checks.every(Boolean))||!!st.submitted||expired;
+  $('#done').textContent=st.submitted?'Ожидает проверки менеджером':'Я выполнил(а) все условия';
+  $('#task').disabled=expired||!!st.submitted;
   save();
-  const done=$('#done');
-  if(done){
-    done.disabled=!qualified||!st.checks.slice(1).every(Boolean)||!!st.submitted;
-    done.textContent=st.submitted?'Ожидает проверки менеджером':'Я выполнил(а) все условия';
-  }
 }
 
 /* ===== Навигация ===== */
@@ -554,7 +572,7 @@ async function openCase(){
   }
 }
 function finish(prize){
-  st={...st,prize,ts:Date.now()};
+  st={...st,prize,ts:Date.now(),checks:[false,false],taskRequested:false,submitted:null};
   busy=false;save();refresh();
   const r=$('#res');r.hidden=false;
   r.innerHTML=`<h2>Ты выиграл: ${prize.n}!</h2><p>Звёзды будут начислены на баланс после выполнения условий на следующем экране.</p><button class="btn" id="next">Перейти к условиям</button>`;
@@ -566,21 +584,37 @@ function finish(prize){
 function render3(){
   show('s3');refresh();
   $('#prize3').textContent=`Ты выиграл: ${st.prize.n}!`;
-  $('#steps').innerHTML=STEPS.map((t,i)=>`<li><label><input type="checkbox" data-i="${i}" ${st.checks[i]?'checked':''}><span>${t}</span></label></li>`).join('');
-  const sync=()=>{const d=$('#done');d.disabled=!st.checks.every(Boolean)||!!st.submitted;d.textContent=st.submitted?'Ожидает проверки менеджером':'Я выполнил(а) все условия'};
+  $('#steps').innerHTML=STEPS.map((t,i)=>`<li><label><input type="checkbox" data-i="${i}" disabled><span class="claim-step-body"><strong>${t.title}</strong><small>${t.description}</small><span class="claim-progress" id="${i===0?'claimProgress':'taskProgress'}">—</span></span></label></li>`).join('');
   document.querySelectorAll('#steps input').forEach(c=>{
-    if(c.dataset.i==='0'){c.disabled=true;return}
-    c.onchange=()=>{st.checks[c.dataset.i]=c.checked;save();sync()};
+    c.onchange=()=>{
+      if(c.disabled)return;
+      st.checks[Number(c.dataset.i)]=c.checked;
+      syncReferralRequirement();
+    };
   });
-  sync();
   syncReferralRequirement();
-  $('#card').href=CFG.card;$('#mgr').href=CFG.mgr;
+  loadFriends({silent:true});
   tick();
 }
-$('#done').onclick=()=>{st.submitted=Date.now();save();refresh();$('#done').disabled=true;$('#done').textContent='Ожидает проверки менеджером';openMgr(CFG.doneText)};
+$('#task').onclick=()=>{
+  if($('#task').disabled)return;
+  try{
+    openMgr(CFG.taskText);
+    st.taskRequested=true;
+    syncReferralRequirement();
+  }catch(error){toast('Не удалось открыть чат менеджера. Попробуй ещё раз.')}
+};
+$('#done').onclick=()=>{
+  syncReferralRequirement();
+  if($('#done').disabled)return;
+  try{
+    openMgr(CFG.doneText);
+    st.submitted=Date.now();save();refresh();syncReferralRequirement();
+  }catch(error){toast('Не удалось открыть чат менеджера. Попробуй ещё раз.')}
+};
 function tick(){
   const left=st.ts+CFG.days*864e5-Date.now(),el=$('#timer');
-  if(left<=0){el.textContent='Срок действия приза истёк';return}
+  if(left<=0){el.textContent='Срок действия приза истёк';syncReferralRequirement();return}
   const d=Math.floor(left/864e5),h=Math.floor(left%864e5/36e5),m=Math.floor(left%36e5/6e4),s=Math.floor(left%6e4/1e3);
   const p=n=>String(n).padStart(2,'0');
   el.textContent=`Приз действует ещё ${d} д ${p(h)}:${p(m)}:${p(s)}`;
@@ -588,8 +622,9 @@ function tick(){
 }
 
 /* ===== Кнопки ===== */
-$('#copy').onclick=$('#copy2').onclick=copyLink;
-$('#share').onclick=()=>openTG('https://t.me/share/url?url='+encodeURIComponent(refLink())+'&text='+encodeURIComponent('Забирай бесплатный кейс со звёздами!'));
+$('#copy2').onclick=copyLink;
+const shareReferral=()=>openTG('https://t.me/share/url?url='+encodeURIComponent(refLink())+'&text='+encodeURIComponent('Забирай бесплатный кейс со звёздами!'));
+$('#copy').onclick=$('#share').onclick=shareReferral;
 // Обновляем подтверждённые приглашения и баланс, пока приложение видно.
 setInterval(()=>{
   if(inTG&&!document.hidden&&!$('#subscriptionGate').classList.contains('show'))loadFriends({silent:true});
@@ -600,7 +635,6 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('focus',()=>{
   if(inTG&&!document.hidden&&!$('#subscriptionGate').classList.contains('show'))loadFriends({silent:true});
 });
-if(inTG)['card','mgr'].forEach(id=>$('#'+id).addEventListener('click',e=>{e.preventDefault();tg.openTelegramLink($('#'+id).href)}));
 $('#open').onclick=openCase;
 
 /* ===== Конфетти ===== */
@@ -650,6 +684,8 @@ async function initApp(){
         delete st.prize;
         delete st.ts;
         delete st.submitted;
+        st.checks=[false,false];
+        st.taskRequested=false;
       }
 
       save();
