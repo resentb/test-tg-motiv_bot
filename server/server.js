@@ -14,6 +14,8 @@ const DATABASE_URL = process.env.DATABASE_URL;
 const MAX_AGE = Number(process.env.WEBAPP_MAX_AGE_SECONDS || 86400);
 const PRIZES = [50, 100, 150, 250, 350, 500];
 const REQUIRED_CHANNEL = '@Winliner_gift';
+const FREE_REFERRALS = 3;
+const REFERRAL_REWARD = 30;
 
 if (!BOT_TOKEN) console.warn('BOT_TOKEN is not configured');
 if (!DATABASE_URL) console.warn('DATABASE_URL is not configured');
@@ -250,6 +252,9 @@ app.get('/api/referrals', requireTelegram, requireSubscription, async (req, res)
     await client.query('COMMIT');
     res.setHeader('Cache-Control', 'no-store');
 
+    const qualifiedCount = result.rows.filter(row => row.case_opened).length;
+    const paidCount = Math.max(0, qualifiedCount - FREE_REFERRALS);
+
     res.json({
       friends: result.rows.map(row => ({
         username: row.username,
@@ -257,7 +262,10 @@ app.get('/api/referrals', requireTelegram, requireSubscription, async (req, res)
         joined_at: row.joined_at,
         case_opened: row.case_opened
       })),
-      qualified_count: result.rows.filter(row => row.case_opened).length
+      qualified_count: qualifiedCount,
+      paid_referral_count: paidCount,
+      referral_reward: REFERRAL_REWARD,
+      referral_earned: paidCount * REFERRAL_REWARD
     });
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});

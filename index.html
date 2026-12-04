@@ -98,7 +98,7 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="tgStarsGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset=".42" stop-color="#ffd34e"/><stop offset="1" stop-color="#f5a900"/></linearGradient></defs><symbol id="tgstar" viewBox="0 0 24 24"><path d="M12 1.7c.55 0 1.03.35 1.23.86l2.1 5.34 5.7.42c1.2.09 1.67 1.59.75 2.37l-4.37 3.7 1.38 5.55c.29 1.16-.99 2.08-2 1.43L12 18.34l-4.79 3.03c-1.01.65-2.29-.27-2-1.43l1.38-5.55-4.37-3.7c-.92-.78-.45-2.28.75-2.37l5.7-.42 2.1-5.34c.2-.51.68-.86 1.23-.86Z" fill="url(#tgStarsGold)" stroke="#e9a900" stroke-width=".65"/><path d="m12 3.1 1.75 5.18 5.37.5-4.08 3.47 1.22 5.2L12 14.7l-4.26 2.75 1.22-5.2-4.08-3.47 5.37-.5L12 3.1Z" fill="#fff" opacity=".16"/></symbol></svg>
 <div id="app">
-  <div class="top"><div class="ava"><i class="av">И</i></div><div class="nm unm">Игрок</div><div class="pill"><svg class="ts coin"><use href="#tgstar"/></svg><span class="bv">0</span></div></div>
+  <div class="top"><div class="ava"><i class="av">И</i></div><div class="nm unm">Игрок</div><div class="pill"><svg class="ts coin"><use href="#tgstar"/></svg><span class="bv">—</span></div></div>
 
   <section id="s1">
     <div class="row"><h1>Free Pack</h1><button class="q" id="odds1" aria-label="Шансы">?</button></div>
@@ -111,7 +111,8 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
       <h2>Условия — прочитайте до открытия</h2>
       <ul>
         <li>Кейс бесплатный. В нём звёзды <svg class="ts"><use href="#tgstar"/></svg> от 50 до 500, все варианты равновероятны. Других призов в ленте нет.</li>
-        <li>Звёзды начисляются после трёх шагов: пригласить 3 друзей, получить у менеджера персональную ссылку и оформить бесплатную карту Альфа-Банка, написать менеджеру. На это даётся 7 дней.</li>
+        <li>Выигрыш из кейса начисляется после трёх шагов: пригласить 3 друзей, получить у менеджера персональную ссылку и оформить бесплатную карту Альфа-Банка, написать менеджеру. На это даётся 7 дней.</li>
+        <li>Реферальный заработок: с четвёртого подтверждённого друга по 30 звёзд за каждого, без ограничения по числу приглашений.</li>
         <li>Мы партнёр банка и получаем от него вознаграждение за клиентов, оформивших карту. Часть вознаграждения мы передаём в виде призов.</li>
         <li>Карта оформляется по правилам банка; до 18 лет — с ведома родителей. Не передавайте карту, коды из СМС и доступ в банк другим людям.</li>
       </ul>
@@ -153,7 +154,16 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
   </section>
 
   <section id="s4" hidden>
-    <div class="res" style="margin-top:22px"><h2>Друзья</h2><p>Пригласи 3 друзей по своей ссылке. Каждый друг должен перейти в бота, открыть это приложение и самостоятельно открыть бесплатный кейс FREE PACK. В зачёт попадут только друзья, у которых открытие кейса подтверждено сервером.</p></div>
+    <div class="res" style="margin-top:22px"><h2>Друзья</h2><p>Первые 3 друга выполняют условие кейса. Начиная с четвёртого получай по 30 звёзд за каждого нового друга, который подпишется на канал и откроет бесплатный кейс FREE PACK. Количество приглашений не ограничено.</p></div>
+    <div class="card" style="border-color:var(--lime)">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <strong>Реферальный заработок</strong><span class="chip"><b>+30</b> за друга</span>
+      </div>
+      <div class="num" style="font-size:32px;color:var(--lime);margin:10px 0"><svg class="ts coin"><use href="#tgstar"/></svg><span id="refearned">—</span></div>
+      <div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mu)"><span>Открыли кейс</span><strong id="reftotal">—</strong></div>
+      <div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mu);margin-top:8px"><span>Друзья за награду</span><strong id="refpaid">—</strong></div>
+      <p class="fine" style="text-align:left">Первые 3 подтверждённых друга — без награды. За каждого следующего автоматически начисляется 30 звёзд.</p>
+    </div>
     <div class="card"><div style="color:var(--mu);font-size:13px;margin-bottom:6px">Твоя ссылка</div><div class="ref" id="reflink"></div></div>
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px">
@@ -201,7 +211,7 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
 <script>
 /* ===== Настройки ===== */
 const CFG={bot:'WinlinerAppBot',mgr:'https://t.me/RKOhustle',card:'https://t.me/m/FqAdPtrPYzEy',days:7,
-  balance:0, /* заглушка: реальный баланс должен приходить с сервера */
+  balance:null, /* Серверный реферальный заработок; выплаты менеджера пока не учитываются. */
   wdText:'Добрый день, хочу вывести свои звезды с баланса',
   doneText:'Добрый день, выполнил(а) условия кейса, прошу проверить'};
 const STARS=[50,100,150,250,350,500];
@@ -321,12 +331,13 @@ const statusHtml=()=>!st.prize?'<span class="st">Откройте кейс, чт
   :st.submitted?'<span class="st wait">⏳ Ожидает проверки менеджером</span>'
   :'<span class="st">Выполните условия, чтобы получить звёзды</span>';
 function refresh(){
-  document.querySelectorAll('.bv').forEach(e=>e.textContent=CFG.balance);
+  document.querySelectorAll('.bv').forEach(e=>e.textContent=CFG.balance??'—');
   $('#open').textContent=st.prize?'Мой приз и условия':'Открыть бесплатно';
   applyUser();
   const days=Math.max(1,Math.ceil((Date.now()-st.first)/864e5));
   $('#stats').innerHTML=`<div class="stat"><div class="num">${st.prize?1:0}</div><small>Открыто кейсов</small></div><div class="stat"><div class="num">${days}</div><small>Дней с нами</small></div><div class="stat"><div class="num">${st.prize?st.prize.v:0} <svg class="ts" style="width:22px;height:22px"><use href="#tgstar"/></svg></div><small>Лучший выигрыш</small></div><div class="stat"><div class="num" style="font-size:18px;line-height:1.5">${st.submitted?'На проверке':st.prize?'В процессе':'Нет заявки'}</div><small>Статус</small></div>`;
-  $('#balprof').innerHTML=`<div style="color:var(--mu);font-size:13px">Ваш баланс</div><div class="num"><svg class="ts coin"><use href="#tgstar"/></svg>${CFG.balance}</div>${statusHtml()}<button class="btn gold" id="wd">Вывести звёзды</button>`;
+  $('#balprof').innerHTML=`<div style="color:var(--mu);font-size:13px">Ваш баланс</div><div class="num"><svg class="ts coin"><use href="#tgstar"/></svg><span id="profileBalance">${CFG.balance??'—'}</span></div><p class="fine">Реферальные начисления. Вывод через менеджера.</p>${statusHtml()}<button class="btn gold" id="wd">Вывести звёзды</button>`;
+  $('#wd').disabled=!(CFG.balance>0);
   $('#wd').onclick=()=>openMgr(CFG.wdText);
 }
 function openMgr(text){
@@ -338,38 +349,51 @@ function openMgr(text){
 /* ===== Приглашённые друзья: только серверное подтверждение ===== */
 let referralStatus={friends:[],qualified_count:0,available:false};
 let friendsLoading=false;
+function syncReferralEarnings(data=null){
+  const earned=data?.referral_earned;
+  const paid=data?.paid_referral_count;
+  const valid=Number.isSafeInteger(earned)&&earned>=0&&Number.isSafeInteger(paid)&&paid>=0;
+  CFG.balance=valid?earned:null;
+  document.querySelectorAll('.bv,#profileBalance,#refearned').forEach(e=>e.textContent=CFG.balance??'—');
+  $('#reftotal').textContent=data?.qualified_count??'—';
+  $('#refpaid').textContent=valid?paid:'—';
+  if($('#wd'))$('#wd').disabled=!(CFG.balance>0);
+}
 let currentView='cases';
 async function loadFriends({silent=false}={}){
   const list=$('#friendslist'),count=$('#refcount');
-  if(!list||!count)return;
-  list.innerHTML='<div style="color:var(--mu);font-size:13px">Загружаем список…</div>';
+  if(!list||!count||friendsLoading)return;
+  if(!silent)list.innerHTML='<div style="color:var(--mu);font-size:13px">Загружаем список…</div>';
   const initData=tg&&tg.initData;
   if(!inTG||!initData){
     list.innerHTML='<div style="color:var(--mu);font-size:13px">Откройте приложение через Telegram, чтобы увидеть подтверждённых друзей.</div>';
     count.innerHTML='<b>— / 3</b> открыли кейс';
     referralStatus={friends:[],qualified_count:0,available:false};
+    syncReferralEarnings();
     syncReferralRequirement();
     return;
   }
+  friendsLoading=true;
   try{
     const response=await fetch(API_BASE+'/referrals',{
       method:'GET',
       headers:{'Authorization':'tma '+initData,'Accept':'application/json'},
       cache:'no-store'
     });
-    if(response.status===403){const denied=await response.json().catch(()=>({}));if(denied.code==='subscription_required'){showSubscriptionGate();return;}}
+    if(response.status===403){const denied=await response.json().catch(()=>({}));if(denied.code==='subscription_required'){referralStatus={friends:[],qualified_count:0,available:false};syncReferralEarnings();syncReferralRequirement();showSubscriptionGate();return;}}
     if(!response.ok)throw new Error('HTTP '+response.status);
     const data=await response.json();
     const friends=Array.isArray(data.friends)?data.friends:[];
     const qualified=Math.max(0,Number(data.qualified_count)||0);
     referralStatus={friends,qualified_count:qualified,available:true};
+    syncReferralEarnings(data);
     count.innerHTML=`<b>${Math.min(qualified,3)} / 3</b> открыли кейс`;
     list.innerHTML=friends.length?friends.map(f=>{
       const title=f.username?'@'+escapeHTML(f.username):escapeHTML(f.first_name||'Друг');
       const opened=!!f.case_opened;
       const date=f.joined_at?new Date(f.joined_at).toLocaleDateString('ru-RU'):'';
       return `<div style="display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px">
-        <div style="width:36px;height:36px;border-radius:50%;background:#29320f;display:grid;place-items:center;color:var(--lime);flex:none;font-weight:900">${(f.first_name||f.username||'Д').slice(0,1).toUpperCase()}</div>
+        <div style="width:36px;height:36px;border-radius:50%;background:#29320f;display:grid;place-items:center;color:var(--lime);flex:none;font-weight:900">${escapeHTML((f.first_name||f.username||'Д').slice(0,1).toUpperCase())}</div>
         <div style="min-width:0;flex:1"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</div><small style="color:var(--mu)">${date}</small></div>
         <span style="font-size:12px;color:${opened?'var(--lime)':'var(--gold)'};white-space:nowrap">${opened?'✓ Кейс открыт':'Ожидает открытия'}</span>
       </div>`;
@@ -378,6 +402,9 @@ async function loadFriends({silent=false}={}){
     referralStatus={friends:[],qualified_count:0,available:false};
     count.innerHTML='<b>— / 3</b> открыли кейс';
     list.innerHTML='<div style="color:var(--mu);font-size:13px">Не удалось получить список. Проверьте подключение серверного API.</div>';
+    syncReferralEarnings();
+  }finally{
+    friendsLoading=false;
   }
   syncReferralRequirement();
 }
@@ -407,6 +434,7 @@ function go(v){
   if(v==='cases')return busy?show('s2'):show('s1');
   if(v==='friends'){$('#reflink').textContent=refLink();show('s4');loadFriends();return}
   show('s5');
+  loadFriends({silent:true});
 }
 document.querySelectorAll('.nav button[data-v]').forEach(button=>{
   button.addEventListener('click',()=>go(button.dataset.v));
@@ -524,15 +552,15 @@ function tick(){
 /* ===== Кнопки ===== */
 $('#copy').onclick=$('#copy2').onclick=copyLink;
 $('#share').onclick=()=>openTG('https://t.me/share/url?url='+encodeURIComponent(refLink())+'&text='+encodeURIComponent('Забирай бесплатный кейс со звёздами!'));
-// Automatic refresh only while the Friends tab is visible.
+// Обновляем подтверждённые приглашения и баланс, пока приложение видно.
 setInterval(()=>{
-  if(currentView==='friends'&&!document.hidden)loadFriends({silent:true});
+  if(inTG&&!document.hidden&&!$('#subscriptionGate').classList.contains('show'))loadFriends({silent:true});
 },25000);
 document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden&&currentView==='friends')loadFriends({silent:true});
+  if(inTG&&!document.hidden&&!$('#subscriptionGate').classList.contains('show'))loadFriends({silent:true});
 });
 window.addEventListener('focus',()=>{
-  if(currentView==='friends')loadFriends({silent:true});
+  if(inTG&&!document.hidden&&!$('#subscriptionGate').classList.contains('show'))loadFriends({silent:true});
 });
 if(inTG)['card','mgr'].forEach(id=>$('#'+id).addEventListener('click',e=>{e.preventDefault();tg.openTelegramLink($('#'+id).href)}));
 $('#open').onclick=openCase;
@@ -589,6 +617,7 @@ async function initApp(){
       save();
       refresh();
       if(st.prize)render3();
+      await loadFriends({silent:true});
     }catch(error){
       console.error('Case status error:',error);
       // Не сбрасываем уже показанный кэш из-за временной задержки сервера.
