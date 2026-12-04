@@ -60,7 +60,7 @@ CREATE TABLE IF NOT EXISTS case_claim_events (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- A verified task permanently unlocks withdrawals; it is independent of case expiry.
+-- Legacy task_verifications are retained as a source for a one-time migration.
 CREATE TABLE IF NOT EXISTS task_verifications (
   telegram_id BIGINT PRIMARY KEY REFERENCES users(telegram_id) ON DELETE CASCADE,
   offer TEXT NOT NULL CHECK (length(trim(offer)) > 0),
@@ -68,18 +68,64 @@ CREATE TABLE IF NOT EXISTS task_verifications (
   verified_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 INSERT INTO task_verifications(telegram_id,offer,verified_by,verified_at)
-SELECT telegram_id,'Альфа-Банк / ранее подтверждённое задание',COALESCE(reviewed_by,telegram_id),COALESCE(reviewed_at,NOW())
+SELECT telegram_id,'Ранее подтверждённое партнёрское задание',COALESCE(reviewed_by,telegram_id),COALESCE(reviewed_at,NOW())
 FROM case_claims WHERE status='paid' ON CONFLICT(telegram_id) DO NOTHING;
+
+-- Each row is one separately verified task and grants exactly one withdrawal request.
+CREATE TABLE IF NOT EXISTS task_credits (
+  id BIGSERIAL PRIMARY KEY,
+  telegram_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
+  offer TEXT NOT NULL CHECK (length(trim(offer)) > 0),
+  verified_by BIGINT NOT NULL,
+  verified_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  legacy_import BOOLEAN NOT NULL DEFAULT FALSE
+);
+CREATE UNIQUE INDEX IF NOT EXISTS task_credits_legacy_user_unique
+  ON task_credits(telegram_id) WHERE legacy_import;
+CREATE INDEX IF NOT EXISTS task_credits_user_idx
+  ON task_credits(telegram_id,verified_at,id);
+
+-- Import the old permanent unlock as a one-time task credit, without duplicating it on restarts.
+INSERT INTO task_credits(telegram_id,offer,verified_by,verified_at,legacy_import)
+SELECT telegram_id,offer,verified_by,verified_at,TRUE
+FROM task_verifications
+ON CONFLICT DO NOTHING;
+
 CREATE TABLE IF NOT EXISTS withdrawals (
   id BIGSERIAL PRIMARY KEY,
   telegram_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
   stars INTEGER NOT NULL CHECK(stars>0),
+  task_credit_id BIGINT REFERENCES task_credits(id) ON DELETE RESTRICT,
   status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','paid','rejected')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   decided_at TIMESTAMPTZ,
   decided_by BIGINT,
   note TEXT NOT NULL DEFAULT ''
 );
+ALTER TABLE withdrawals
+  ADD COLUMN IF NOT EXISTS task_credit_id BIGINT REFERENCES task_credits(id) ON DELETE RESTRICT;
+
+-- Grandfather existing withdrawals: a prior paid withdrawal consumes the legacy credit;
+-- if none was paid, an existing pending request reserves it.
+WITH legacy_matches AS (
+  SELECT w.id,tc.id AS task_credit_id,
+    ROW_NUMBER() OVER (
+      PARTITION BY w.telegram_id
+      ORDER BY CASE WHEN w.status='paid' THEN 0 ELSE 1 END,w.created_at,w.id
+    ) AS rn
+  FROM withdrawals w
+  JOIN task_credits tc ON tc.telegram_id=w.telegram_id AND tc.legacy_import
+  WHERE w.task_credit_id IS NULL AND w.status IN ('pending','paid')
+)
+UPDATE withdrawals w
+SET task_credit_id=lm.task_credit_id
+FROM legacy_matches lm
+WHERE lm.id=w.id AND lm.rn=1;
+
+-- A task credit can back only one pending or completed withdrawal.
+CREATE UNIQUE INDEX IF NOT EXISTS withdrawals_one_per_task_credit
+  ON withdrawals(task_credit_id)
+  WHERE task_credit_id IS NOT NULL AND status IN ('pending','paid');
 CREATE UNIQUE INDEX IF NOT EXISTS withdrawals_one_pending ON withdrawals(telegram_id) WHERE status='pending';
 CREATE TABLE IF NOT EXISTS balance_adjustments (
   id BIGSERIAL PRIMARY KEY,
@@ -107,3 +153,8 @@ CREATE TABLE IF NOT EXISTS task_requests (
 );
 INSERT INTO task_requests(telegram_id,requested_at)
 SELECT telegram_id,requested_at FROM case_claims ON CONFLICT(telegram_id) DO NOTHING;
+
+-- Remove only stale requests that were already fulfilled before this migration.
+DELETE FROM task_requests tr
+USING task_credits tc
+WHERE tr.telegram_id=tc.telegram_id AND tr.requested_at<=tc.verified_at;
