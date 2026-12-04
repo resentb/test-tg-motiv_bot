@@ -782,7 +782,7 @@ async function loadAdmin(reset=false){
       }
       if(u.prize&&u.status!=='paid'&&u.qualified_count>=3&&(u.active||u.status==='review')){
         if(u.status!=='review')addButton('Внести в список на проверку',()=>adminCall('/admin/decision',{id:u.id,action:'queue',revision:u.revision},card));
-        addButton('Подтвердить и начислить '+u.prize+' ⭐',()=>{const offer=askOffer();if(!offer)return;if(window.confirm('Проверить задание и начислить '+u.prize+' звёзд? Подтверждение также даст право на одну заявку на вывод.'))adminCall('/admin/decision',{id:u.id,action:'approve',revision:u.revision,offer},card)},true);
+        addButton('Подтвердить и начислить '+u.prize+' ⭐',()=>{const offer=u.unlocked?'':askOffer();if(!u.unlocked&&!offer)return;if(window.confirm('Проверить задание и начислить '+u.prize+' звёзд? Подтверждение также даст право на одну заявку на вывод.'))adminCall('/admin/decision',{id:u.id,action:'approve',revision:u.revision,offer},card)},true);
       }
       if(u.status==='review')addButton('Вернуть на доработку',()=>{const note=(window.prompt('Причина возврата')||'').trim();if(note)adminCall('/admin/decision',{id:u.id,action:'rework',revision:u.revision,note},card)});
       if(u.withdrawal_id){

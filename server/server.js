@@ -577,6 +577,10 @@ app.post('/api/task/request',requireTelegram,requireSubscription,transaction(asy
   return {claim:await getClaim(client,id),wallet:await getWallet(client,id)};
 }));
 async function verifyTask(client,id,actor,offer) {
+  // Reuse an already verified, unused task credit for the initial case claim;
+  // never create a second credit for the same completed task.
+  const wallet=await getWallet(client,id);
+  if(wallet.withdraw_unlocked)return false;
   if(!offer)throw apiError(400,'Укажи название фактически выполненного задания');
   const {rows:[credit]}=await client.query(
     'INSERT INTO task_credits(telegram_id,offer,verified_by) VALUES($1,$2,$3) RETURNING id',
