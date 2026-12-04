@@ -121,6 +121,15 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
 .claim-steps input:disabled{opacity:.55}
 #task{font-size:16px}
 #done{font-size:16px}
+
+.won-card{margin:24px 0 16px;padding:32px 18px 26px;text-align:center;border:1px solid #53651b;border-radius:28px;background:radial-gradient(ellipse at 50% 30%,#3b501c 0%,#1a2410 44%,#14171b 85%);box-shadow:0 12px 40px #0005}
+.won-star{display:grid;place-items:center;width:108px;height:108px;margin:0 auto 20px;border-radius:50%;background:#ffc83d13;border:1px solid #ffc83d44;box-shadow:0 0 36px #ffc83d22}
+.won-star svg{width:74px;height:74px;filter:drop-shadow(0 0 14px #ffc83d55)}
+.won-label{color:#d8dccf;font-size:15px;font-weight:800}
+.won-value{font-size:clamp(28px,9vw,44px);color:var(--lime);margin:7px 0 12px}
+.won-card p,.won-info p{color:#b4bac4;font-size:14px;font-weight:600;line-height:1.5}
+.won-info strong{font-size:18px}
+.won-info p{margin:8px 0 18px}
 </style>
 </head>
 <body>
@@ -174,6 +183,20 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
     <h2 style="margin-top:26px;font-size:26px;text-align:center">Открываем кейс…</h2>
     <div class="win" id="win"><div id="reel"></div></div>
     <div class="res" id="res" hidden></div>
+  </section>
+
+  <section id="s6" hidden>
+    <div class="won-card">
+      <div class="won-star" aria-hidden="true"><svg class="ts"><use href="#tgstar"/></svg></div>
+      <div class="won-label">Твой выигрыш</div>
+      <h2 class="won-value" id="wonPrize"></h2>
+      <p>Кейс уже открыт. Твой приз сохранён!</p>
+    </div>
+    <div class="card won-info">
+      <strong>Забери свои звёзды</strong>
+      <p>Выполни два условия, чтобы получить выигрыш на баланс после проверки менеджером.</p>
+      <button class="btn" id="wonNext">Перейти к условиям</button>
+    </div>
   </section>
 
   <section id="s3" hidden>
@@ -349,7 +372,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 if(!st||!st.ref){st={ref:Math.random().toString(36).slice(2,10),checks:[false,false],first:Date.now(),...(st||{})};save()}
 if(!Array.isArray(st.checks)||st.checks.length!==2){st.checks=[false,false];st.taskRequested=false;save()}
 if(!st.first){st.first=Date.now();save()}
-const show=id=>{['s1','s2','s3','s4','s5'].forEach(x=>$('#'+x).hidden=x!==id);scrollTo(0,0)};
+const show=id=>{['s1','s2','s3','s4','s5','s6'].forEach(x=>$('#'+x).hidden=x!==id);scrollTo(0,0)};
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2800)}
 const odds=()=>toast('Шансы равные: каждый из 6 призов выпадает с вероятностью 1 из 6');
 ['odds1','odds2'].forEach(id=>$('#'+id).onclick=odds);
@@ -487,7 +510,7 @@ function go(v){
   currentView=v;
   document.querySelectorAll('.nav button[data-v]').forEach(x=>{const a=x.dataset.v===v;x.classList.toggle('on',a);a?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current')});
   try{refresh()}catch(e){console.error(e)}
-  if(v==='cases')return busy?show('s2'):show('s1');
+  if(v==='cases')return busy?show('s2'):st.prize?renderWin():show('s1');
   if(v==='friends'){$('#reflink').textContent=refLink();show('s4');loadFriends();return}
   show('s5');
   loadFriends({silent:true});
@@ -499,6 +522,7 @@ document.querySelectorAll('.nav button[data-v]').forEach(button=>{
 /* ===== Рулетка ===== */
 async function openCase(){
   if(busy)return;
+  if(st.prize){renderWin();return;}
 
   if(!inTG || !tg || !tg.initData){
     alert('Открой приложение через Telegram.');
@@ -535,7 +559,8 @@ async function openCase(){
   if(!Number.isFinite(st.ts))st.ts=Date.now();
   save();
   busy=false;
-  render3();
+  refresh();
+  if(currentView==='cases')renderWin();
   return;
 }
     const reel=$('#reel'),N=48,T=40,arr=[];
@@ -558,7 +583,7 @@ async function openCase(){
     const fin=()=>{
       if(done)return;
       done=true;
-      finish(prize);
+      finish(prize,data.opened_at);
     };
 
     reel.addEventListener('transitionend',fin,{once:true});
@@ -567,17 +592,25 @@ async function openCase(){
   }catch(error){
     console.error(error);
     busy=false;
-    show('s1');
+    if(currentView==='cases')show('s1');
     alert('Не удалось открыть кейс. Попробуй ещё раз через несколько секунд.');
   }
 }
-function finish(prize){
-  st={...st,prize,ts:Date.now(),checks:[false,false],taskRequested:false,submitted:null};
+function renderWin(){
+  if(!st.prize){show('s1');return;}
+  $('#wonPrize').textContent=st.prize.n+'!';
+  show('s6');
+}
+$('#wonNext').onclick=()=>{if(st.prize)render3();};
+
+function finish(prize,openedAt){
+  const ts=openedAt?Date.parse(openedAt):Date.now();
+  st={...st,prize,ts:Number.isFinite(ts)?ts:Date.now(),checks:[false,false],taskRequested:false,submitted:null};
   busy=false;save();refresh();
-  const r=$('#res');r.hidden=false;
-  r.innerHTML=`<h2>Ты выиграл: ${prize.n}!</h2><p>Звёзды будут начислены на баланс после выполнения условий на следующем экране.</p><button class="btn" id="next">Перейти к условиям</button>`;
-  $('#next').onclick=render3;
-  confetti();
+  if(currentView==='cases'){
+    renderWin();
+    confetti();
+  }
 }
 
 /* ===== Экран условий ===== */
@@ -655,7 +688,7 @@ async function initApp(){
   // Сначала мгновенно показываем Telegram-профиль и локальный кэш.
   // Запрос к Render/SQL выполняется в фоне и не блокирует первый экран.
   refresh();
-  if(st.prize)render3();
+  if(st.prize&&currentView==='cases'&&!busy)renderWin();
 
   if(inTG&&tg&&tg.initData){
     try{
@@ -671,6 +704,8 @@ async function initApp(){
         throw new Error(data.error||'Не удалось загрузить результат');
       }
 
+      // Не перезаписываем результат во время открытия или анимации.
+      if(busy){await loadFriends({silent:true});return;}
       if(data.opened){
         const pv=Number(data.prize);
         if(!STARS.includes(pv)){
@@ -690,7 +725,11 @@ async function initApp(){
 
       save();
       refresh();
-      if(st.prize)render3();
+      if(currentView==='cases'){
+        if(!st.prize)show('s1');
+        else if($('#s3').hidden)renderWin();
+        else {$('#prize3').textContent=`Ты выиграл: ${st.prize.n}!`;syncReferralRequirement();tick();}
+      }
       await loadFriends({silent:true});
     }catch(error){
       console.error('Case status error:',error);
