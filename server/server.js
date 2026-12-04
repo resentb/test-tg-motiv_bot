@@ -400,21 +400,27 @@ async function lockCase(client,id) {
 }
 app.post('/api/claim/task', requireTelegram, requireSubscription, transaction(async(client,req)=>{
   const id=String(req.telegram.user.id);
+  await lockUser(client,id);
   const c=await lockCase(client,id);
   const old=await getClaim(client,id);
   if(old.status!=='none') return {claim:old};
   if(!c.active) throw apiError(409,'Срок выполнения условий истёк');
   await client.query("INSERT INTO case_claims(telegram_id,status) VALUES($1,'task')",[id]);
   await claimEvent(client,id,id,'task');
+  await recordTaskRequest(client,id);
   return {claim:await getClaim(client,id)};
 }));
 app.post('/api/claim/submit', requireTelegram, requireSubscription, transaction(async(client,req)=>{
   const id=String(req.telegram.user.id);
+  await lockUser(client,id);
   const c=await lockCase(client,id);
   const old=await getClaim(client,id);
   if(['review','paid'].includes(old.status)) return {claim:old};
   if(!c.active) throw apiError(409,'Срок выполнения условий истёк');
-  if(!['task','rework'].includes(old.status)) throw apiError(409,'Сначала получи персональное задание');
+  if(!['task','rework'].includes(old.status)){
+    if(old.status!=='none'||!(await getWallet(client,id)).withdraw_unlocked)throw apiError(409,'Сначала получи персональное задание');
+    await client.query("INSERT INTO case_claims(telegram_id,status) VALUES($1,'task')",[id]);
+  }
   if(await qualifiedReferrals(client,id)<FREE_REFERRALS) throw apiError(409,'Необходимо пригласить трёх друзей');
   await client.query("UPDATE case_claims SET status='review',submitted_at=NOW(),note='',revision=revision+1 WHERE telegram_id=$1",[id]);
   await claimEvent(client,id,id,'submit');
@@ -431,7 +437,7 @@ app.get('/api/admin/users', requireTelegram, requireAdmin, transaction(async(cli
     (SELECT COUNT(*)::int FROM case_claims WHERE status='review') AS review,
     (SELECT COALESCE(SUM(credited_stars),0)::bigint FROM case_claims) AS credited,
     (SELECT COUNT(*)::int FROM task_verifications) AS verified,
-    (SELECT COUNT(*)::int FROM case_claims) AS requested,
+    (SELECT COUNT(*)::int FROM task_requests) AS requested,
     (SELECT COUNT(*)::int FROM case_claims WHERE submitted_at IS NOT NULL) AS submitted,
     (SELECT COUNT(*)::int FROM withdrawals WHERE status='pending') AS pending,
     (SELECT COALESCE(SUM(stars),0)::bigint FROM withdrawals WHERE status='paid') AS withdrawn`)).rows[0];
@@ -442,19 +448,20 @@ app.get('/api/admin/users', requireTelegram, requireAdmin, transaction(async(cli
       GREATEST(r.qualified_count-3,0)*30 AS referral_earned,
       COALESCE(cc.credited_stars,0)+GREATEST(r.qualified_count-3,0)*30+COALESCE(a.delta,0)-COALESCE(w.paid,0) AS balance,
       COALESCE(w.reserved,0) AS reserved,
-      tv.offer, (tv.telegram_id IS NOT NULL OR cc.status='paid') IS TRUE AS unlocked,
+      tv.offer,tr.requested_at AS task_requested_at, (tv.telegram_id IS NOT NULL OR cc.status='paid') IS TRUE AS unlocked,
       (c.opened_at+INTERVAL '7 days'>NOW()) IS TRUE AS active,
       pw.id::text AS withdrawal_id,pw.stars AS withdrawal_stars
     FROM users u LEFT JOIN cases c ON c.telegram_id=u.telegram_id
     LEFT JOIN case_claims cc ON cc.telegram_id=u.telegram_id
     LEFT JOIN task_verifications tv ON tv.telegram_id=u.telegram_id
+    LEFT JOIN task_requests tr ON tr.telegram_id=u.telegram_id
     LEFT JOIN LATERAL (SELECT COALESCE(SUM(delta),0)::int AS delta FROM balance_adjustments WHERE telegram_id=u.telegram_id) a ON TRUE
     LEFT JOIN LATERAL (SELECT COALESCE(SUM(stars) FILTER(WHERE status='paid'),0)::int AS paid,COALESCE(SUM(stars) FILTER(WHERE status='pending'),0)::int AS reserved FROM withdrawals WHERE telegram_id=u.telegram_id) w ON TRUE
     LEFT JOIN withdrawals pw ON pw.telegram_id=u.telegram_id AND pw.status='pending'
     LEFT JOIN LATERAL (SELECT COUNT(*)::int AS qualified_count FROM referrals r
       JOIN cases ic ON ic.telegram_id=r.invited_id WHERE r.referrer_id=u.telegram_id) r ON TRUE
     WHERE ($1='' OR u.telegram_id::text=$1 OR strpos(lower(COALESCE(u.username,'')),lower(ltrim($1,'@')))>0 OR strpos(lower(COALESCE(u.first_name,'')),lower($1))>0)
-      AND ($2='all' OR ($2='withdrawals' AND pw.id IS NOT NULL) OR COALESCE(cc.status,'none')=$2)
+      AND ($2='all' OR ($2='withdrawals' AND pw.id IS NOT NULL) OR ($2='task' AND tr.telegram_id IS NOT NULL AND COALESCE(cc.status,'none')='none') OR COALESCE(cc.status,'none')=$2)
     ORDER BY (cc.status='review') DESC NULLS LAST,cc.submitted_at DESC NULLS LAST,u.created_at DESC,u.telegram_id DESC
     LIMIT 51 OFFSET $3`,[q,filter,offset]);
   return {stats,users:rows.slice(0,50),has_more:rows.length>50};
@@ -513,6 +520,24 @@ async function getWallet(client,id) {
   const balance=r.referral+r.prize+r.adjustment-r.paid;
   return {balance,reserved:r.reserved,withdrawn:r.paid,withdraw_unlocked:r.unlocked,withdraw_available:r.unlocked?Math.max(0,balance-r.reserved):0,verified_offer:r.offer};
 }
+async function recordTaskRequest(client,id){
+  const r=await client.query('INSERT INTO task_requests(telegram_id) VALUES($1) ON CONFLICT(telegram_id) DO NOTHING RETURNING telegram_id',[id]);
+  if(r.rowCount)await notifyAdmins(client,'FREE PACK: пользователь запросил задание. Telegram ID: '+id);
+}
+app.post('/api/task/request',requireTelegram,requireSubscription,transaction(async(client,req)=>{
+  const id=String(req.telegram.user.id);
+  await lockUser(client,id);
+  const w=await getWallet(client,id);
+  if(!w.withdraw_unlocked){
+    await recordTaskRequest(client,id);
+    const c=await client.query("SELECT telegram_id FROM cases WHERE telegram_id=$1 AND opened_at+INTERVAL '7 days'>NOW() FOR UPDATE",[id]);
+    if(c.rowCount){
+      const inserted=await client.query("INSERT INTO case_claims(telegram_id,status) VALUES($1,'task') ON CONFLICT(telegram_id) DO NOTHING RETURNING telegram_id",[id]);
+      if(inserted.rowCount)await claimEvent(client,id,id,'task');
+    }
+  }
+  return {claim:await getClaim(client,id),wallet:w};
+}));
 async function verifyTask(client,id,actor,offer) {
   const w=await getWallet(client,id);
   if(w.withdraw_unlocked)return false;
@@ -603,7 +628,7 @@ async function walletHistory(client,id){
     SELECT opened_at AS at,'Реферал' AS kind,30 AS stars,'Начислено' AS status,'ID друга: '||invited_id::text AS note FROM ranked WHERE n>3
     UNION ALL SELECT COALESCE(reviewed_at,requested_at),'Выигрыш',credited_stars,'Начислено','' FROM case_claims WHERE telegram_id=$1 AND status='paid'
     UNION ALL SELECT created_at,'Корректировка',delta,'Выполнено',reason FROM balance_adjustments WHERE telegram_id=$1
-    UNION ALL SELECT created_at,'Вывод',-stars,CASE status WHEN 'pending' THEN 'Зарезервировано' WHEN 'paid' THEN 'Выплачено' ELSE 'Возвращено' END,note FROM withdrawals WHERE telegram_id=$1
+    UNION ALL SELECT COALESCE(decided_at,created_at),'Вывод',CASE WHEN status='rejected' THEN 0 ELSE -stars END,CASE status WHEN 'pending' THEN 'Зарезервировано' WHEN 'paid' THEN 'Выплачено' ELSE 'Отменено (резерв снят)' END,'Сумма заявки: '||stars::text||' ⭐. '||note FROM withdrawals WHERE telegram_id=$1
     UNION ALL SELECT verified_at,'Задание',0,'Подтверждено',offer FROM task_verifications WHERE telegram_id=$1
   ) history ORDER BY at DESC LIMIT 100`,[id]);
   return rows;

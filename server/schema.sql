@@ -86,3 +86,10 @@ CREATE TABLE IF NOT EXISTS notification_outbox (
   next_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   sent_at TIMESTAMPTZ
 );
+
+CREATE TABLE IF NOT EXISTS task_requests (
+  telegram_id BIGINT PRIMARY KEY REFERENCES users(telegram_id) ON DELETE CASCADE,
+  requested_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+INSERT INTO task_requests(telegram_id,requested_at)
+SELECT telegram_id,requested_at FROM case_claims ON CONFLICT(telegram_id) DO NOTHING;

@@ -178,7 +178,7 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
       <summary>Подробные условия программы</summary>
       <ul>
         <li>Кейс бесплатный. В нём звёзды <svg class="ts"><use href="#tgstar"/></svg> от 50 до 500, все варианты равновероятны. Других призов в ленте нет.</li>
-        <li>Для получения выигрыша за 7 дней пригласи 3 друзей, которые подпишутся на канал и откроют кейс, и выполни персональное задание менеджера — оформление бесплатной карты Альфа-Банка по его ссылке. После проверки менеджер начислит приз.</li>
+        <li>Для получения выигрыша за 7 дней пригласи 3 друзей, которые подпишутся на канал и откроют кейс, и выполни персональное задание менеджера — оформление бесплатной дебетовой карты Альфа-Банка по его ссылке или другое заранее согласованное задание. После проверки менеджер начислит приз.</li>
         <li>Реферальный заработок: с четвёртого подтверждённого друга по 30 звёзд за каждого. Вывести любые звёзды можно только после однократного подтверждения задания менеджером. Повторно оформлять карту для следующих выводов не нужно.</li>
         <li>Мы партнёр банка и получаем от него вознаграждение за клиентов, оформивших карту. Часть вознаграждения мы передаём в виде призов.</li>
         <li>Карта оформляется по правилам банка; до 18 лет — с ведома родителей. Не передавайте карту, коды из СМС и доступ в банк другим людям.</li>
@@ -444,7 +444,8 @@ function refresh(){
   $('#wd').onclick=requestWithdrawal;
   if(!wallet.withdraw_unlocked){
     const help=document.createElement('button');help.className='btn alt';help.style.marginTop='10px';help.textContent='Получить задание у менеджера';
-    help.onclick=()=>openMgr(CFG.taskText+' Мой Telegram ID: '+TELEGRAM_USER_ID);
+    help.disabled=claimBusy;
+    help.onclick=()=>claimAction('/task/request',true);
     $('#balprof').appendChild(help);
   }
 }
@@ -548,9 +549,9 @@ function syncReferralRequirement(){
   first.disabled=second.disabled=true;
   $('#claimProgress').textContent=status==='paid'?'3 / 3 · Подтверждено':referralStatus.available?Math.min(referralStatus.qualified_count,3)+' / 3':'— / 3';
   $('#taskProgress').textContent=wallet.withdraw_unlocked?'Подтверждено менеджером':!claimAvailable?'Проверяем статус…':({none:'Получи задание у менеджера',task:'Выполни задание',review:'Ожидает проверки менеджером',rework:'Требуется доработка',paid:'Подтверждено менеджером'})[status];
-  $('#done').disabled=!(claimAvailable&&qualified&&['task','rework'].includes(status)&&!expired&&!claimBusy);
+  $('#done').disabled=!(claimAvailable&&qualified&&(['task','rework'].includes(status)||(status==='none'&&wallet.withdraw_unlocked))&&!expired&&!claimBusy);
   $('#done').textContent=({review:'Ожидает проверки',paid:'Выигрыш начислен',rework:'Отправить повторно'})[status]||'Отправить на проверку';
-  $('#task').disabled=!claimAvailable||expired||claimBusy||['review','paid'].includes(status);
+  $('#task').disabled=!claimAvailable||expired||claimBusy||wallet.withdraw_unlocked||['review','paid'].includes(status);
   $('#claimNote').textContent=!claimAvailable?'Статус загружается с сервера.':status==='paid'?'Выигрыш начислен на баланс!':status==='review'?'Заявка отправлена. Менеджер проверит выполнение задания.':status==='rework'?(claim.note||'Уточни детали у менеджера.'):'Отправляй заявку только после выполнения задания. Галочку поставит менеджер после проверки.';
 }
 async function apiRequest(path,body){
@@ -684,13 +685,13 @@ async function claimAction(path,openChat=false){
   claimBusy=true;claimEpoch++;syncReferralRequirement();
   try{
     const data=await apiRequest(path,{});
-    claimEpoch++;applyClaim(data.claim);refresh();
+    claimEpoch++;if(data.wallet){wallet=data.wallet;CFG.balance=wallet.balance;}applyClaim(data.claim);refresh();
     if(openChat)openMgr(CFG.taskText+' Мой Telegram ID: '+TELEGRAM_USER_ID);
     else toast('Заявка отправлена на проверку');
   }catch(error){toast(error.message)}
   finally{claimBusy=false;syncReferralRequirement();loadFriends({silent:true});}
 }
-$('#task').onclick=()=>{if(!$('#task').disabled)claimAction('/claim/task',true)};
+$('#task').onclick=()=>{if(!$('#task').disabled)claimAction('/task/request',true)};
 $('#done').onclick=()=>{if(!$('#done').disabled)claimAction('/claim/submit')};
 function tick(){
   const left=st.ts+CFG.days*864e5-Date.now(),el=$('#timer');
@@ -749,13 +750,13 @@ async function loadAdmin(reset=false){
     const query=new URLSearchParams({q:$('#adminSearch').value,status:$('#adminFilter').value,offset:String(adminOffset)});
     const data=await apiRequest('/admin/users?'+query);
     const stats=data.stats;
-    $('#adminStats').innerHTML=[['Пользователи',stats.users],['На проверке',stats.review],['Начислено за кейсы',stats.credited+' ⭐'],['Открыто кейсов',stats.cases],['Запросили задание',stats.requested],['Подтвердили задание',stats.verified],['На выводе',stats.pending],['Выплачено',stats.withdrawn+' ⭐'],['Отправили на проверку',stats.submitted],['Конверсия задания',stats.users?Math.round(stats.verified/stats.users*100)+'%':'0%']].map(([label,n])=>`<div class="stat"><div class="num">${escapeHTML(n)}</div><small>${label}</small></div>`).join('');
+    $('#adminStats').innerHTML=[['Пользователи',stats.users],['На проверке',stats.review],['Начислено за кейсы',stats.credited+' ⭐'],['Открыто кейсов',stats.cases],['Начали задание',stats.requested],['Задание подтверждено',stats.verified],['На выводе',stats.pending],['Выплачено',stats.withdrawn+' ⭐'],['Отправили на проверку',stats.submitted],['Подтверждено / все',stats.users?Math.round(stats.verified/stats.users*100)+'%':'0%']].map(([label,n])=>`<div class="stat"><div class="num">${escapeHTML(n)}</div><small>${label}</small></div>`).join('');
     const list=$('#adminList');
     list.innerHTML='';
     if(!data.users.length)list.textContent='Пользователи не найдены';
     for(const u of data.users){
       const card=document.createElement('div');card.className='card admin-user';
-      card.innerHTML='<strong class="admin-name">'+escapeHTML(u.username?'@'+u.username:u.first_name||'Игрок')+'</strong><span class="admin-state">'+escapeHTML(CLAIM_LABELS[u.status]||'Нет заявки')+'</span><div class="admin-meta"><span>ID: '+escapeHTML(u.id)+'</span><span>Выигрыш: '+escapeHTML(u.prize??'—')+' ⭐ · Друзья: '+escapeHTML(u.qualified_count)+'/3</span><span>Баланс: '+escapeHTML(u.balance)+' ⭐ · Резерв: '+escapeHTML(u.reserved)+' ⭐</span><span>Рефералы: '+escapeHTML(u.referral_earned)+' ⭐ · Кейс: '+escapeHTML(u.case_earned)+' ⭐</span><span>Вывод: '+(u.unlocked?'разблокирован':'заблокирован')+'</span>'+(u.offer?'<span>Задание: '+escapeHTML(u.offer)+'</span>':'')+(u.note?'<span>Комментарий: '+escapeHTML(u.note)+'</span>':'')+'</div>';
+      card.innerHTML='<strong class="admin-name">'+escapeHTML(u.username?'@'+u.username:u.first_name||'Игрок')+'</strong><span class="admin-state">'+escapeHTML((u.status==='none'&&u.task_requested_at?'Получает задание':CLAIM_LABELS[u.status])||'Нет заявки')+'</span><div class="admin-meta"><span>ID: '+escapeHTML(u.id)+'</span><span>Выигрыш: '+escapeHTML(u.prize??'—')+' ⭐ · Друзья: '+escapeHTML(u.qualified_count)+'/3</span><span>Баланс: '+escapeHTML(u.balance)+' ⭐ · Резерв: '+escapeHTML(u.reserved)+' ⭐</span><span>Рефералы: '+escapeHTML(u.referral_earned)+' ⭐ · Кейс: '+escapeHTML(u.case_earned)+' ⭐</span><span>Вывод: '+(u.unlocked?'разблокирован':'заблокирован')+'</span>'+(u.offer?'<span>Задание: '+escapeHTML(u.offer)+'</span>':'')+(u.note?'<span>Комментарий: '+escapeHTML(u.note)+'</span>':'')+'</div>';
       list.appendChild(card);
       function addButton(label,fn,primary=false){const btn=document.createElement('button');btn.className='btn '+(primary?'':'alt');btn.textContent=label;btn.onclick=fn;card.appendChild(btn);return btn}
       if(u.username&&/^[A-Za-z0-9_]+$/.test(u.username))addButton('Открыть чат',()=>openTG('https://t.me/'+u.username));
