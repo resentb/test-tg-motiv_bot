@@ -21,3 +21,27 @@ CREATE TABLE IF NOT EXISTS cases (
   prize INTEGER NOT NULL CHECK (prize IN (50, 100, 150, 250, 350, 500)),
   opened_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- One claim per opened case. The paid state is the durable, unique prize credit.
+CREATE TABLE IF NOT EXISTS case_claims (
+  telegram_id BIGINT PRIMARY KEY REFERENCES cases(telegram_id) ON DELETE CASCADE,
+  status TEXT NOT NULL CHECK (status IN ('task','review','rework','paid')),
+  requested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  submitted_at TIMESTAMPTZ,
+  reviewed_at TIMESTAMPTZ,
+  reviewed_by BIGINT,
+  note TEXT NOT NULL DEFAULT '',
+  credited_stars INTEGER NOT NULL DEFAULT 0 CHECK (credited_stars >= 0),
+  revision INTEGER NOT NULL DEFAULT 1,
+  CHECK ((status = 'paid' AND credited_stars > 0) OR (status <> 'paid' AND credited_stars = 0))
+);
+CREATE INDEX IF NOT EXISTS case_claims_status_idx ON case_claims(status);
+CREATE TABLE IF NOT EXISTS case_claim_events (
+  id BIGSERIAL PRIMARY KEY,
+  telegram_id BIGINT NOT NULL REFERENCES case_claims(telegram_id) ON DELETE CASCADE,
+  actor_id BIGINT NOT NULL,
+  action TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  stars INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

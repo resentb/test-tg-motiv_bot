@@ -16,6 +16,8 @@ const PRIZES = [50, 100, 150, 250, 350, 500];
 const REQUIRED_CHANNEL = '@Winliner_gift';
 const FREE_REFERRALS = 3;
 const REFERRAL_REWARD = 30;
+const ADMIN_IDS = new Set((process.env.ADMIN_TELEGRAM_IDS || '').split(/[\s,]+/).filter(id => /^\d+$/.test(id)));
+const isAdmin = id => ADMIN_IDS.has(String(id));
 
 if (!BOT_TOKEN) console.warn('BOT_TOKEN is not configured');
 if (!DATABASE_URL) console.warn('DATABASE_URL is not configured');
@@ -249,6 +251,7 @@ app.get('/api/referrals', requireTelegram, requireSubscription, async (req, res)
       [userId]
     );
 
+    const claim = await getClaim(client, userId);
     await client.query('COMMIT');
     res.setHeader('Cache-Control', 'no-store');
 
@@ -265,7 +268,11 @@ app.get('/api/referrals', requireTelegram, requireSubscription, async (req, res)
       qualified_count: qualifiedCount,
       paid_referral_count: paidCount,
       referral_reward: REFERRAL_REWARD,
-      referral_earned: paidCount * REFERRAL_REWARD
+      referral_earned: paidCount * REFERRAL_REWARD,
+      case_earned: claim.credited_stars,
+      balance: paidCount * REFERRAL_REWARD + claim.credited_stars,
+      claim,
+      is_admin: isAdmin(userId)
     });
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
@@ -347,6 +354,115 @@ app.post('/api/case/open', requireTelegram, requireSubscription, async (req, res
     client.release();
   }
 });
+
+
+function requireAdmin(req, res, next) {
+  if (!isAdmin(req.telegram.user.id)) return res.status(403).json({error:'Доступ запрещён'});
+  next();
+}
+async function getClaim(client, id) {
+  const {rows} = await client.query(
+    'SELECT status, requested_at, submitted_at, reviewed_at, note, credited_stars, revision FROM case_claims WHERE telegram_id=$1', [id]);
+  return rows[0] || {status:'none', credited_stars:0, revision:0, note:''};
+}
+async function qualifiedReferrals(client, id) {
+  const {rows} = await client.query(
+    'SELECT COUNT(*)::int AS n FROM referrals r JOIN cases c ON c.telegram_id=r.invited_id WHERE r.referrer_id=$1', [id]);
+  return rows[0].n;
+}
+async function claimEvent(client, id, actor, action, note='', stars=0) {
+  await client.query('INSERT INTO case_claim_events (telegram_id,actor_id,action,note,stars) VALUES ($1,$2,$3,$4,$5)', [id,actor,action,note,stars]);
+}
+function apiError(status, message) { return Object.assign(new Error(message), {httpStatus:status}); }
+function transaction(handler) {
+  return async (req,res) => {
+    let client;
+    try {
+      client=await pool.connect();
+      await client.query('BEGIN');
+      const data=await handler(client,req);
+      await client.query('COMMIT');
+      res.setHeader('Cache-Control','no-store');
+      res.json(data);
+    } catch (error) {
+      if(client) await client.query('ROLLBACK').catch(()=>{});
+      if(!error.httpStatus) console.error('Claim API:',error);
+      res.status(error.httpStatus || 500).json({error:error.httpStatus ? error.message : 'Ошибка сервера. Попробуйте позже.'});
+    } finally { if(client) client.release(); }
+  };
+}
+async function lockCase(client,id) {
+  const {rows}=await client.query(
+    "SELECT prize, opened_at, NOW() < opened_at + INTERVAL '7 days' AS active FROM cases WHERE telegram_id=$1 FOR UPDATE",[id]);
+  if(!rows.length) throw apiError(404,'Кейс не открыт');
+  return rows[0];
+}
+app.post('/api/claim/task', requireTelegram, requireSubscription, transaction(async(client,req)=>{
+  const id=String(req.telegram.user.id);
+  const c=await lockCase(client,id);
+  const old=await getClaim(client,id);
+  if(old.status!=='none') return {claim:old};
+  if(!c.active) throw apiError(409,'Срок выполнения условий истёк');
+  await client.query("INSERT INTO case_claims(telegram_id,status) VALUES($1,'task')",[id]);
+  await claimEvent(client,id,id,'task');
+  return {claim:await getClaim(client,id)};
+}));
+app.post('/api/claim/submit', requireTelegram, requireSubscription, transaction(async(client,req)=>{
+  const id=String(req.telegram.user.id);
+  const c=await lockCase(client,id);
+  const old=await getClaim(client,id);
+  if(['review','paid'].includes(old.status)) return {claim:old};
+  if(!c.active) throw apiError(409,'Срок выполнения условий истёк');
+  if(!['task','rework'].includes(old.status)) throw apiError(409,'Сначала получи персональное задание');
+  if(await qualifiedReferrals(client,id)<FREE_REFERRALS) throw apiError(409,'Необходимо пригласить трёх друзей');
+  await client.query("UPDATE case_claims SET status='review',submitted_at=NOW(),note='',revision=revision+1 WHERE telegram_id=$1",[id]);
+  await claimEvent(client,id,id,'submit');
+  return {claim:await getClaim(client,id)};
+}));
+app.get('/api/admin/users', requireTelegram, requireAdmin, transaction(async(client,req)=>{
+  const q=String(req.query.q||'').trim().slice(0,100);
+  const filter=String(req.query.status||'all');
+  const offset=Math.min(1000000,Math.max(0,parseInt(req.query.offset,10)||0));
+  const stats=(await client.query(`SELECT
+    (SELECT COUNT(*)::int FROM users) AS users,
+    (SELECT COUNT(*)::int FROM cases) AS cases,
+    (SELECT COUNT(*)::int FROM case_claims WHERE status='review') AS review,
+    (SELECT COALESCE(SUM(credited_stars),0)::bigint FROM case_claims) AS credited`)).rows[0];
+  const {rows}=await client.query(`SELECT u.telegram_id::text AS id,u.username,u.first_name,
+      c.prize,c.opened_at,COALESCE(cc.status,'none') AS status,cc.note,cc.submitted_at,cc.requested_at,
+      COALESCE(cc.revision,0) AS revision,COALESCE(cc.credited_stars,0) AS case_earned,
+      r.qualified_count,
+      GREATEST(r.qualified_count-3,0)*30 AS referral_earned,
+      COALESCE(cc.credited_stars,0)+GREATEST(r.qualified_count-3,0)*30 AS balance
+    FROM users u LEFT JOIN cases c ON c.telegram_id=u.telegram_id
+    LEFT JOIN case_claims cc ON cc.telegram_id=u.telegram_id
+    LEFT JOIN LATERAL (SELECT COUNT(*)::int AS qualified_count FROM referrals r
+      JOIN cases ic ON ic.telegram_id=r.invited_id WHERE r.referrer_id=u.telegram_id) r ON TRUE
+    WHERE ($1='' OR u.telegram_id::text=$1 OR strpos(lower(COALESCE(u.username,'')),lower(ltrim($1,'@')))>0 OR strpos(lower(COALESCE(u.first_name,'')),lower($1))>0)
+      AND ($2='all' OR COALESCE(cc.status,'none')=$2)
+    ORDER BY (cc.status='review') DESC NULLS LAST,cc.submitted_at DESC NULLS LAST,u.created_at DESC,u.telegram_id DESC
+    LIMIT 51 OFFSET $3`,[q,filter,offset]);
+  return {stats,users:rows.slice(0,50),has_more:rows.length>50};
+}));
+app.post('/api/admin/decision',requireTelegram,requireAdmin,transaction(async(client,req)=>{
+  const actor=String(req.telegram.user.id);
+  const id=String(req.body?.id||'');
+  const action=req.body?.action;
+  const revision=req.body?.revision;
+  const note=String(req.body?.note||'').trim().slice(0,500);
+  if(!/^\d{1,19}$/.test(id)||!['approve','rework'].includes(action)||!Number.isInteger(revision)) throw apiError(400,'Некорректная заявка');
+  if(action==='rework'&&!note) throw apiError(400,'Укажи причину возврата');
+  const c=await lockCase(client,id);
+  const old=await getClaim(client,id);
+  if(old.status==='paid'&&action==='approve') return {claim:old};
+  if(old.status!=='review'||old.revision!==revision) throw apiError(409,'Заявка изменилась. Обнови список.');
+  if(action==='approve'&&await qualifiedReferrals(client,id)<FREE_REFERRALS) throw apiError(409,'Недостаточно подтверждённых друзей');
+  const status=action==='approve'?'paid':'rework';
+  const stars=action==='approve'?c.prize:0;
+  await client.query('UPDATE case_claims SET status=$2,credited_stars=$3,note=$4,reviewed_at=NOW(),reviewed_by=$5,revision=revision+1 WHERE telegram_id=$1',[id,status,stars,note,actor]);
+  await claimEvent(client,id,actor,action,note,stars);
+  return {claim:await getClaim(client,id)};
+}));
 
 app.get('/', (_req, res) => {
   res.json({ service: 'FREE PACK API', status: 'running' });
