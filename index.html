@@ -301,6 +301,7 @@ body{background:radial-gradient(78% 34% at 50% 0%,#273b12 0%,#10180d 48%,transpa
     <div class="card won-info">
       <strong>Забери свой выигрыш</strong>
       <p>Пригласи трёх друзей и выполни персональное задание менеджера. После проверки выигрыш будет начислен на баланс.</p>
+      <div class="timer" id="wonTimer" style="margin:12px 0 16px;font-variant-numeric:tabular-nums">Осталось времени: —</div>
       <button class="btn" id="wonNext">Перейти к условиям</button>
     </div>
   </section>
@@ -835,6 +836,7 @@ function renderWin(){
   if(!st.prize){show('s1');return;}
   $('#wonPrize').textContent=st.prize.n+'!';
   show('s6');
+  tick();
 }
 $('#wonNext').onclick=()=>{if(st.prize)render3();};
 
@@ -882,15 +884,24 @@ $('#task').onclick=()=>{if($('#task').disabled)return;if(canCreateCaseTaskReques
 $('#taskRequest').onclick=()=>{if(!$('#taskRequest').disabled)claimAction('/task/request',true)};
 $('#taskToBalance').onclick=()=>go('balance');
 $('#done').onclick=()=>{if(!$('#done').disabled)claimAction('/claim/submit')};
-function tick(){
-  const left=st.ts+CFG.days*864e5-Date.now(),el=$('#timer');
-  clearTimeout(tick.t);
-  if(claim.status==='paid'||claim.status==='review'){el.textContent=claim.status==='paid'?'Выигрыш начислен':'Заявка на проверке';tick.t=setTimeout(tick,1000);return}
-  if(left<=0){el.textContent='Срок действия приза истёк';syncReferralRequirement();return}
+function caseTimerText(left,status){
+  if(status==='paid')return 'Выигрыш начислен';
+  if(status==='review')return 'Заявка на проверке';
+  if(!Number.isFinite(left))return 'Уточняем срок действия приза…';
+  if(left<=0)return 'Срок действия приза истёк';
   const d=Math.floor(left/864e5),h=Math.floor(left%864e5/36e5),m=Math.floor(left%36e5/6e4),s=Math.floor(left%6e4/1e3);
   const p=n=>String(n).padStart(2,'0');
-  el.textContent=`Приз действует ещё ${d} д ${p(h)}:${p(m)}:${p(s)}`;
-  clearTimeout(tick.t);tick.t=setTimeout(tick,1000);
+  return `Приз действует ещё ${d} д ${p(h)}:${p(m)}:${p(s)}`;
+}
+function tick(){
+  clearTimeout(tick.t);
+  if(!st.prize||($('#s3').hidden&&$('#s6').hidden))return;
+  const left=st.ts+CFG.days*864e5-Date.now();
+  const text=caseTimerText(left,claim.status);
+  $('#timer').textContent=text;
+  $('#wonTimer').textContent=text;
+  if(left<=0&&!['paid','review'].includes(claim.status))syncReferralRequirement();
+  tick.t=setTimeout(tick,1000);
 }
 
 /* ===== Кнопки ===== */
