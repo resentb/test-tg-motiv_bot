@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>FREE PACK — бонусный кейс</title>
+<title>WinlineR — бонусы и звёзды</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@600;800;900&display=swap">
 <style>
@@ -140,15 +140,99 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
 .admin-note{min-height:64px;resize:vertical}
 .admin-state{color:var(--gold);font-size:13px}
 #claimNote{white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* ===== WINLINER full interface refresh ===== */
+:root{--lime:#c6ff19;--lime2:#a8ed00;--gold:#f4c45b;--card:#151a1d;--card2:#1c2428;--line:#2d383d;--mu:#9ba7ad}
+html{background:#080b0c}
+body{background:radial-gradient(78% 34% at 50% 0%,#273b12 0%,#10180d 48%,transparent 78%),radial-gradient(#ffffff12 1px,transparent 1.6px) 0 0/92px 92px,#080b0c fixed}
+#app{max-width:460px;padding:12px 16px 116px}
+.top{position:sticky;top:8px;z-index:10;border-radius:22px;padding:9px 11px;background:linear-gradient(130deg,#20291a,#111719 68%);border-color:#344326;box-shadow:0 10px 28px #0007}
+.top .nm{font-size:16px}
+.top .pill{font-size:17px;padding:7px 12px 7px 9px;cursor:pointer;user-select:none}
+#topBalance:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.row{margin:22px 0 13px}
+.row h1,.row h2{font-size:25px;letter-spacing:-.025em}
+.section-kicker{font-size:10px;letter-spacing:.16em;font-weight:900;color:var(--lime);text-transform:uppercase;margin-bottom:6px}
+.screen-head{margin:24px 2px 16px}
+.screen-head h2{font-size:27px;line-height:1.1;letter-spacing:-.035em;margin-bottom:7px}
+.screen-head p{font-size:13px;line-height:1.5;color:#aeb8bd;font-weight:600}
+.scene{height:270px;border-radius:26px;border-color:#37432a;background:radial-gradient(62% 52% at 50% 65%,#8bbf1760,transparent 74%),linear-gradient(180deg,#202916,#101615)}
+.pack{width:148px;height:218px;margin-left:-74px;top:25px}
+.emb{top:58px}
+.lab{font-size:20px}
+.promo-intro{padding:18px 17px;border-radius:22px;background:linear-gradient(155deg,#1a2220,#121719 68%);border-color:#344039}
+.promo-intro h2{font-size:21px;color:#f3d17a}
+.promo-lead{line-height:1.5}
+.promo-features{gap:15px;margin:17px 0}
+.promo-feature{grid-template-columns:38px minmax(0,1fr);gap:11px}
+.promo-icon{width:38px;height:38px;border-radius:12px}
+.promo-feature h3{font-size:14px}
+.promo-feature p{font-size:12px;line-height:1.5}
+.promo-details{border-color:#344039}
+.card,.tile,.stat{border-radius:21px}
+.card{background:linear-gradient(155deg,#171d20,#121719);border-color:#2d393d}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{padding:13px 8px 12px;background:linear-gradient(150deg,#1a2225,#111719);border-color:#303c40}
+.tile .coin{width:32px;height:32px}
+.tile .num{font-size:22px}
+.btn{border-radius:17px;padding:16px 14px;font-size:16px;box-shadow:0 8px 24px #b5ed001b,inset 0 1px 0 #fff7}
+.btn.gold{box-shadow:0 8px 22px #ffc83d20,inset 0 1px 0 #fff7}
+.btn.alt{border-color:#3a4a2a;background:#1b2421}
+.won-card{border-radius:26px;background:radial-gradient(ellipse at 50% 28%,#3b501c 0%,#1b2814 45%,#151a1d 88%)}
+.won-value{letter-spacing:-.04em}
+.steps label{border-radius:17px;background:#171e21;border-color:#303b40}
+.nav{padding:7px 10px calc(9px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,#080b0cf5 38%)}
+.nav div{width:100%;max-width:460px;gap:3px;padding:5px;border-radius:23px;background:#141a1dee;border-color:#303a3e}
+.nav button{min-width:0;gap:4px;padding:8px 1px;border-radius:17px;font-size:10px;line-height:1.1}
+.nav button svg{width:21px;height:21px}
+.nav .on{background:#c6ff1918;color:var(--lime)}
+.big{margin-top:24px}
+.big h2{font-size:25px;letter-spacing:-.025em}
+.big .ava{background:linear-gradient(135deg,#e7c66b,#a57a20);box-shadow:0 0 22px #d6aa3b38}
+.stats{gap:10px;margin:16px 0}
+.stat{padding:14px 10px;background:linear-gradient(150deg,#1a2225,#121719);border-color:#303c40}
+.stat .num{font-size:23px}
+.bal .num{font-size:39px}
+.profile-actions{display:grid;gap:10px}
+.profile-actions .btn{margin:0}
+.legal-links{display:grid;gap:9px;padding-top:11px;border-top:1px solid var(--line)}
+.legal-links a{color:#b9c5c9;font-size:12px;font-weight:700;text-decoration:none}
+.legal-links a:active{color:var(--lime)}
+.task-state{padding:18px;border-color:#40512a;background:radial-gradient(ellipse at 100% 0%,#344b1b66,transparent 60%),linear-gradient(145deg,#1b2421,#121719)}
+.task-state .state-title{font-size:18px;font-weight:900;line-height:1.25;margin:4px 0 8px}
+.task-state .state-note{font-size:13px;color:#b8c2c5;font-weight:600;line-height:1.55}
+.task-state .state-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.task-state .state-chip{padding:7px 10px;border-radius:999px;background:#0d1213;border:1px solid #344039;color:#dbe2df;font-size:11px;font-weight:800}
+.task-step{display:flex;gap:12px;align-items:flex-start;padding:13px 0;border-bottom:1px solid #2b3539}
+.task-step:last-of-type{border-bottom:0;margin-bottom:14px}
+.task-step>span{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:10px;background:#c6ff1917;color:var(--lime);font-size:11px;font-weight:900}
+.task-step strong{display:block;font-size:14px;margin:1px 0 4px}
+.task-step p{font-size:12px;color:#aeb9bd;line-height:1.45;font-weight:600}
+.balance-hero{padding:22px 18px;border:1px solid #49532c;border-radius:24px;background:radial-gradient(ellipse at 50% 0%,#506d1c55,transparent 68%),linear-gradient(150deg,#1b2518,#141a1c);text-align:center}
+.balance-label{font-size:10px;letter-spacing:.15em;color:#c4d1b0;font-weight:900}
+.balance-value{font-size:42px;line-height:1.15;font-weight:900;color:var(--lime);margin:9px 0}
+.balance-value small{font-size:23px;color:var(--gold)}
+.balance-sub{font-size:12px;color:#aeb9bd;font-weight:700}
+.balance-sub strong{color:#fff}
+.metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.metric-card{padding:14px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#1a2225,#121719)}
+.metric-card span{display:block;font-size:11px;color:#9eaaaf;font-weight:700;line-height:1.4}
+.metric-card strong{display:block;font-size:22px;margin-top:5px;color:#f3d17a}
+.balance-line{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+.balance-line:last-child{border-bottom:0}
+.history-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.history-list .card{margin:8px 0;padding:12px;border-radius:15px}
+.history-list:empty{display:none}
+@media(max-width:360px){#app{padding-left:12px;padding-right:12px}.nav button{font-size:9px}.nav button svg{width:19px;height:19px}.balance-value{font-size:36px}}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="tgStarsGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset=".42" stop-color="#ffd34e"/><stop offset="1" stop-color="#f5a900"/></linearGradient></defs><symbol id="tgstar" viewBox="0 0 24 24"><path d="M12 1.7c.55 0 1.03.35 1.23.86l2.1 5.34 5.7.42c1.2.09 1.67 1.59.75 2.37l-4.37 3.7 1.38 5.55c.29 1.16-.99 2.08-2 1.43L12 18.34l-4.79 3.03c-1.01.65-2.29-.27-2-1.43l1.38-5.55-4.37-3.7c-.92-.78-.45-2.28.75-2.37l5.7-.42 2.1-5.34c.2-.51.68-.86 1.23-.86Z" fill="url(#tgStarsGold)" stroke="#e9a900" stroke-width=".65"/><path d="m12 3.1 1.75 5.18 5.37.5-4.08 3.47 1.22 5.2L12 14.7l-4.26 2.75 1.22-5.2-4.08-3.47 5.37-.5L12 3.1Z" fill="#fff" opacity=".16"/></symbol></svg>
 <div id="app">
-  <div class="top"><div class="ava"><i class="av">И</i></div><div class="nm unm">Игрок</div><div class="pill"><svg class="ts coin"><use href="#tgstar"/></svg><span class="bv">—</span></div></div>
+  <div class="top"><div class="ava"><i class="av">И</i></div><div class="nm unm">Игрок</div><div class="pill" id="topBalance" role="button" tabindex="0" aria-label="Открыть баланс"><svg class="ts coin"><use href="#tgstar"/></svg><span class="bv">—</span></div></div>
 
   <section id="s1">
-    <div class="row"><h1>Free Pack</h1><button class="q" id="odds1" aria-label="Шансы">?</button></div>
+    <div class="row"><div><div class="section-kicker">WINLINER · БОНУСЫ И ЗВЁЗДЫ</div><h1>Твой FREE PACK</h1></div><button class="q" id="odds1" aria-label="Шансы">?</button></div>
     <div class="scene" aria-hidden="true">
       <span class="sp" style="left:14%;top:18%">✦</span><span class="sp" style="right:12%;top:26%;font-size:22px">✦</span><span class="sp" style="left:22%;bottom:24%;font-size:12px">✦</span><span class="sp" style="right:20%;bottom:18%">✦</span>
       <div class="pack"><div class="foil"></div><div class="crimp t"></div><div class="crimp b"></div><div class="emb"><svg class="ts"><use href="#tgstar"/></svg></div><div class="lab">FREE PACK</div></div>
@@ -156,7 +240,7 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
     <div class="chips"><button class="chip" id="odds2"><b>⚖</b>Шансы равные</button></div>
     <div class="promo-intro">
       <h2>Твои звёзды уже ждут тебя!</h2>
-      <p class="promo-lead">Открывай FREE PACK и выигрывай от <strong>50 до 500</strong> <svg class="ts"><use href="#tgstar"/></svg></p>
+      <p class="promo-lead">Открывай FREE PACK и выигрывай от <strong>100 до 700</strong> <svg class="ts"><use href="#tgstar"/></svg></p>
       <div class="promo-features">
         <div class="promo-feature">
           <span class="promo-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8H7.5A2.5 2.5 0 1 1 10 5.5L12 8Zm0 0h4.5A2.5 2.5 0 1 0 14 5.5L12 8Z"/></svg></span>
@@ -168,7 +252,7 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
         </div>
         <div class="promo-feature">
           <span class="promo-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 9h18M15 14h3M3 5l14-2"/></svg></span>
-          <div><h3>Забери свои звёзды</h3><p>Всего два шага до получения выигрыша: пригласи трёх друзей и выполни задание менеджера — бесплатно оформи дебетовую карту Альфа-Банка по персональной ссылке. Если не подходишь под условия банка, уточни у менеджера, есть ли альтернативное задание.</p></div>
+          <div><h3>Забери свой выигрыш</h3><p>Пригласи трёх друзей и выполни персональное задание менеджера. После проверки твой выигрыш будет начислен на баланс.</p></div>
         </div>
       </div>
       <div class="promo-time"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>7 дней на выполнение условий кейса</span></div>
@@ -177,15 +261,15 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
     <details class="promo-details">
       <summary>Подробные условия программы</summary>
       <ul>
-        <li>Кейс бесплатный. В нём звёзды <svg class="ts"><use href="#tgstar"/></svg> от 50 до 500, все варианты равновероятны. Других призов в ленте нет.</li>
-        <li>Для получения выигрыша за 7 дней пригласи 3 друзей, которые подпишутся на канал и откроют кейс, и выполни персональное задание менеджера — оформление бесплатной дебетовой карты Альфа-Банка по его ссылке или другое заранее согласованное задание. После проверки менеджер начислит приз.</li>
-        <li>Реферальный заработок: с четвёртого подтверждённого друга по 30 звёзд за каждого. Вывести любые звёзды можно только после однократного подтверждения задания менеджером. Повторно оформлять карту для следующих выводов не нужно.</li>
-        <li>Мы партнёр банка и получаем от него вознаграждение за клиентов, оформивших карту. Часть вознаграждения мы передаём в виде призов.</li>
-        <li>Карта оформляется по правилам банка; до 18 лет — с ведома родителей. Не передавайте карту, коды из СМС и доступ в банк другим людям.</li>
+        <li>Кейс бесплатный. В нём звёзды <svg class="ts"><use href="#tgstar"/></svg> от 100 до 700: 100, 200, 300, 400, 500, 600 и 700 звёзд. Все семь вариантов равновероятны (1 из 7). Других призов в ленте нет.</li>
+        <li>Для получения выигрыша за 7 дней пригласи трёх друзей, которые подпишутся на канал и откроют кейс, и выполни персональное партнёрское задание менеджера. После проверки менеджер начислит приз. Подтверждённое задание также даёт право на одну заявку на вывод.</li>
+        <li>Реферальный заработок: с четвёртого подтверждённого друга начисляется по 30 звёзд за каждого. Каждая заявка на вывод требует отдельного нового задания. Одно подтверждённое задание нельзя использовать повторно.</li>
+        <li>Задания могут включать оформление дебетовой или бизнес-карты, регистрацию или авторизацию на сайте партнёра, а также другие предложения. Если предложение связано с займом или иным финансовым продуктом, до согласия пользователь получает информацию о стоимости, процентах, сроках и обязательствах.</li>
+        <li>WinlineR может получать партнёрское вознаграждение от организаций и направлять его часть на награды участникам. Не передавайте третьим лицам пароли, СМС-коды и доступ к банковским аккаунтам.</li>
       </ul>
     </details>
     <p class="fine">Нажимая кнопку, вы подтверждаете, что ознакомились с условиями программы.</p>
-    <div class="row"><h2>Содержимое</h2><span class="chip">6</span></div>
+    <div class="row"><h2>Содержимое</h2><span class="chip" id="prizeCount">7</span></div>
     <div class="grid" id="tiles"></div>
   </section>
 
@@ -203,8 +287,8 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
       <p>Кейс уже открыт. Твой приз сохранён!</p>
     </div>
     <div class="card won-info">
-      <strong>Забери свои звёзды</strong>
-      <p>Выполни два условия, чтобы получить выигрыш на баланс после проверки менеджером.</p>
+      <strong>Забери свой выигрыш</strong>
+      <p>Пригласи трёх друзей и выполни персональное задание менеджера. После проверки выигрыш будет начислен на баланс.</p>
       <button class="btn" id="wonNext">Перейти к условиям</button>
     </div>
   </section>
@@ -226,8 +310,9 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
       <summary>Подробные условия получения звёзд</summary>
       <ul>
         <li>В зачёт идут три новых друга, подписавшихся на канал и открывших кейс по твоей ссылке.</li>
-        <li>Персональное задание — оформление бесплатной дебетовой карты Альфа-Банка по ссылке менеджера либо другое заранее согласованное задание. Вывод всех звёзд доступен после однократного подтверждения задания. Возрастные требования и тарифы определяет банк; до 18 лет — с ведома родителей.</li>
-        <li>Мы получаем партнёрское вознаграждение от банка и делимся его частью в виде призов.</li>
+        <li>Персональное задание выдаёт менеджер. Это может быть оформление дебетовой или бизнес-карты, регистрация или авторизация на сайте партнёра либо другое доступное предложение. Если задание связано с займом или иным финансовым продуктом, до согласия изучи его стоимость, сроки, проценты и обязательства. Конкретные условия сообщаются заранее.</li>
+        <li>Каждое подтверждённое задание даёт право на одну заявку на вывод. После фактической выплаты задание считается использованным. Для следующего вывода нужно выполнить и подтвердить новое задание. Если заявка отклонена без выплаты, право по заданию возвращается.</li>
+        <li>Мы можем получать партнёрское вознаграждение от организаций и направлять его часть на награды участникам.</li>
         <li>Не передавай карту, СМС-коды и доступ к банковскому аккаунту другим людям.</li>
         <li>Приглашения подтверждаются сервером. Задание подтверждает менеджер после проверки. Отправка заявки сама по себе не начисляет звёзды.</li>
       </ul>
@@ -243,7 +328,7 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
       <div class="num" style="font-size:32px;color:var(--lime);margin:10px 0"><svg class="ts coin"><use href="#tgstar"/></svg><span id="refearned">—</span></div>
       <div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mu)"><span>Открыли кейс</span><strong id="reftotal">—</strong></div>
       <div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mu);margin-top:8px"><span>Друзья за награду</span><strong id="refpaid">—</strong></div>
-      <p class="fine" style="text-align:left">Первые 3 подтверждённых друга — без награды. За каждого следующего начисляется 30 звёзд. Вывод открывается после однократного подтверждения задания менеджером.</p>
+      <p class="fine" style="text-align:left">Первые 3 подтверждённых друга — условие кейса. За каждого следующего начисляется 30 звёзд. Каждое подтверждённое партнёрское задание даёт право на одну заявку на вывод. Для следующего вывода требуется новое задание.</p>
     </div>
     <div class="card"><div style="color:var(--mu);font-size:13px;margin-bottom:6px">Твоя ссылка</div><div class="ref" id="reflink"></div></div>
     <div class="card">
@@ -266,8 +351,64 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
     <div class="stats" id="stats"></div>
     <div class="card bal" id="balprof"></div>
     <div class="card admin-controls"><h3>История операций</h3><button class="btn alt" id="myHistory">Показать историю</button><div id="myHistoryList"></div></div>
+    <div class="card profile-actions">
+      <div class="section-kicker">БЫСТРЫЕ ПЕРЕХОДЫ</div>
+      <button class="btn alt" id="profileOpenBalance">Баланс и вывод</button>
+      <button class="btn alt" id="profileOpenTasks">Мои задания</button>
+      <button class="btn alt" id="profileSupport">Написать в поддержку</button>
+      <div class="legal-links">
+        <a href="https://docs.google.com/document/d/1JX5fx01Xusz5l90nOX6EE0mZ8vXvGlvGPnKfv5W19kI/edit" target="_blank" rel="noopener">Политика конфиденциальности</a>
+        <a href="https://docs.google.com/document/d/1Z_VP7i7fPWL6dB96xOSBPNBgxYHn0zom0H22i6Vgl2A/edit" target="_blank" rel="noopener">Пользовательское соглашение</a>
+      </div>
+    </div>
     <button class="btn alt" id="adminOpen" hidden>Админ-панель</button>
   </section>
+  <section id="s8" hidden>
+    <div class="screen-head">
+      <div class="section-kicker">WINLINER · PARTNER PROGRAM</div>
+      <h2>Задания</h2>
+      <p>Персональные партнёрские предложения и проверка выполнения.</p>
+    </div>
+    <div class="card task-state" id="taskState" aria-live="polite"></div>
+    <div class="card">
+      <div class="section-kicker">КАК ЭТО РАБОТАЕТ</div>
+      <div class="task-step"><span>01</span><div><strong>Получи предложение</strong><p>Менеджер сообщит партнёра, необходимые действия и вознаграждение до выполнения задания.</p></div></div>
+      <div class="task-step"><span>02</span><div><strong>Выполни задание</strong><p>Участие добровольное. Выполняй только те условия, которые тебе подходят.</p></div></div>
+      <div class="task-step"><span>03</span><div><strong>Отправь на проверку</strong><p>После проверки менеджер обновит статус. Подтверждённое задание даст право на одну заявку на вывод.</p></div></div>
+      <button class="btn gold" id="taskRequest">Получить задание у менеджера</button>
+      <p class="fine">Не передавай третьим лицам пароли, PIN-коды, CVV/CVC и коды из СМС.</p>
+    </div>
+    <button class="btn alt" id="taskToBalance">Перейти к балансу</button>
+  </section>
+
+  <section id="s9" hidden>
+    <div class="screen-head">
+      <div class="section-kicker">ТВОИ НАГРАДЫ</div>
+      <h2>Баланс</h2>
+      <p>Начисления, доступные звёзды и история операций.</p>
+    </div>
+    <div class="balance-hero">
+      <div class="balance-label">ДОСТУПНО К ВЫВОДУ</div>
+      <div class="balance-value"><span id="balanceAvailable">0</span> <small>⭐</small></div>
+      <div class="balance-sub">Всего на балансе: <strong id="balanceTotal">—</strong> ⭐</div>
+    </div>
+    <div class="metric-grid">
+      <div class="metric-card"><span>Зарезервировано в заявке</span><strong id="balanceReserved">0 ⭐</strong></div>
+      <div class="metric-card"><span>Подтверждённых заданий для вывода</span><strong id="balanceTasks">0</strong></div>
+    </div>
+    <div class="card">
+      <div class="section-kicker">ВЫВОД ЗВЁЗД</div>
+      <div class="balance-line"><span>Текущий статус</span><strong id="balanceStatus">—</strong></div>
+      <p class="fine" id="balanceHint" style="text-align:left">Данные загружаются…</p>
+      <button class="btn gold" id="withdrawNow">Вывести звёзды</button>
+      <p class="fine">Для каждой новой заявки требуется отдельное подтверждённое задание.</p>
+    </div>
+    <div class="card">
+      <div class="history-head"><strong>История операций</strong><button class="chip" id="balanceHistory">Обновить</button></div>
+      <div class="history-list" id="balanceHistoryList"><p class="fine">Нажми «Обновить», чтобы загрузить операции.</p></div>
+    </div>
+  </section>
+
   <section id="s7" hidden>
     <div class="row"><h2>FREE PACK ADMIN</h2></div>
     <div class="stats" id="adminStats"></div>
@@ -283,9 +424,11 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
 
 <nav class="nav" aria-label="Навигация">
   <div>
-    <button type="button" class="on" data-v="cases" aria-current="page"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Кейсы</button>
-    <button type="button" data-v="friends"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 20v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1"/><circle cx="9.5" cy="8" r="3.5"/><path d="M21 20v-1a4 4 0 00-3-3.9M16 4.2a3.5 3.5 0 010 6.6"/></svg>Друзья</button>
-    <button type="button" data-v="profile"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>Профиль</button>
+    <button type="button" class="on" data-v="cases" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Кейс</button>
+    <button type="button" data-v="friends"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 20v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1"/><circle cx="9.5" cy="8" r="3.5"/><path d="M21 20v-1a4 4 0 00-3-3.9M16 4.2a3.5 3.5 0 010 6.6"/></svg>Друзья</button>
+    <button type="button" data-v="tasks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11M9 12h11M9 19h11"/><path d="m3 5 1.5 1.5L7 4M3 12l1.5 1.5L7 11M3 19l1.5 1.5L7 18"/></svg>Задания</button>
+    <button type="button" data-v="balance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M16 14h2"/></svg>Баланс</button>
+    <button type="button" data-v="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>Профиль</button>
   </div>
 </nav>
 
@@ -304,15 +447,17 @@ h1,h2,.btn,.num{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
 
 <script>
 /* ===== Настройки ===== */
-const CFG={bot:'WinlinerAppBot',mgr:'https://t.me/RKOhustle',days:7,
+const CFG={bot:'WinlinerAppBot',mgr:'https://t.me/WinlineR_Support',days:7,
   balance:null, /* Серверный баланс: подтверждённые выигрыши и реферальные начисления. */
-  wdText:'Добрый день, хочу вывести свои звезды с баланса',
-  taskText:'Добрый день! Хочу получить персональное задание для получения звёзд FREE PACK.',
-  doneText:'Добрый день! Я выполнил(а) условия FREE PACK. Прошу проверить и начислить звёзды на баланс.'};
-const STARS=[50,100,150,250,350,500];
+  wdText:'Добрый день! Хочу оформить заявку на вывод звёзд с баланса FREE PACK.',
+  taskText:'Добрый день! Хочу получить новое персональное партнёрское задание для следующего вывода звёзд FREE PACK. Подскажите, пожалуйста, доступные предложения и их условия.',
+  doneText:'Добрый день! Я выполнил(а) условия FREE PACK. Прошу проверить выполнение задания.'};
+const STARS=[100,200,300,400,500,600,700];
+const LEGACY_STARS=[50,150,250,350]; // Previously opened cases remain valid.
+const validSavedPrize=v=>STARS.includes(v)||LEGACY_STARS.includes(v);
 const STEPS=[
   {title:'Пригласи трёх друзей',description:'Пусть друзья подпишутся на канал и откроют кейс по твоей ссылке.'},
-  {title:'Получи персональное задание',description:'Менеджер выдаст ссылку на бесплатное оформление дебетовой карты Альфа-Банка или согласует доступное альтернативное задание.'}
+  {title:'Получи персональное задание',description:'Менеджер предложит доступное партнёрское задание. До согласия ты узнаешь, что именно нужно сделать и какие условия действуют.'}
 ];
 const TELEGRAM_USER_ID=(()=>{
   const w=window.Telegram&&window.Telegram.WebApp;
@@ -396,11 +541,12 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 if(!st||!st.ref){st={ref:Math.random().toString(36).slice(2,10),checks:[false,false],first:Date.now(),...(st||{})};save()}
 if(!Array.isArray(st.checks)||st.checks.length!==2){st.checks=[false,false];st.taskRequested=false;save()}
 if(!st.first){st.first=Date.now();save()}
-const show=id=>{['s1','s2','s3','s4','s5','s6','s7'].forEach(x=>$('#'+x).hidden=x!==id);scrollTo(0,0)};
+const show=id=>{['s1','s2','s3','s4','s5','s6','s7','s8','s9'].forEach(x=>$('#'+x).hidden=x!==id);scrollTo(0,0)};
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2800)}
-const odds=()=>toast('Шансы равные: каждый из 6 призов выпадает с вероятностью 1 из 6');
+const odds=()=>toast(`Шансы равные: каждый из ${STARS.length} призов выпадает с вероятностью 1 из ${STARS.length}`);
+$('#prizeCount').textContent=String(STARS.length);
 ['odds1','odds2'].forEach(id=>$('#'+id).onclick=odds);
-$('#tiles').innerHTML=STARS.map(v=>`<div class="tile"><svg class="ts coin"><use href="#tgstar"/></svg><div class="num">${v}</div><small>шанс 1 из 6</small></div>`).join('');
+$('#tiles').innerHTML=STARS.map(v=>`<div class="tile"><svg class="ts coin"><use href="#tgstar"/></svg><div class="num">${v}</div><small>шанс 1 из ${STARS.length}</small></div>`).join('');
 
 /* ===== Реферальная ссылка на бота ===== */
 const userId=()=>tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.id;
@@ -426,7 +572,7 @@ function applyUser(){
 
 /* ===== Профиль, баланс, статус ===== */
 let claim={status:'none',credited_stars:0,revision:0,note:''},claimAvailable=false,adminAllowed=false,claimBusy=false,claimEpoch=0;
-let wallet={withdraw_unlocked:false,withdraw_available:0,reserved:0},withdrawBusy=false;
+let wallet={withdraw_unlocked:false,withdraw_available:0,reserved:0,available_task_count:0,task_request_pending:false},withdrawBusy=false;
 const CLAIM_LABELS={none:'Нет заявки',task:'Получает задание',review:'На проверке',rework:'На доработке',paid:'Начислено'};
 const statusHtml=()=>!st.prize?'<span class="st">Откройте кейс, чтобы получить звёзды</span>'
   :claim.status==='paid'?'<span class="st">✓ Выигрыш начислен</span>'
@@ -439,15 +585,24 @@ function refresh(){
   applyUser();
   const days=Math.max(1,Math.ceil((Date.now()-st.first)/864e5));
   $('#stats').innerHTML=`<div class="stat"><div class="num">${st.prize?1:0}</div><small>Открыто кейсов</small></div><div class="stat"><div class="num">${days}</div><small>Дней с нами</small></div><div class="stat"><div class="num">${st.prize?st.prize.v:0} <svg class="ts" style="width:22px;height:22px"><use href="#tgstar"/></svg></div><small>Лучший выигрыш</small></div><div class="stat"><div class="num" style="font-size:18px;line-height:1.5">${claim.status==='none'&&st.prize?'В процессе':CLAIM_LABELS[claim.status]||'Нет заявки'}</div><small>Статус</small></div>`;
-  $('#balprof').innerHTML=`<div style="color:var(--mu);font-size:13px">Ваш баланс</div><div class="num"><svg class="ts coin"><use href="#tgstar"/></svg><span id="profileBalance">${CFG.balance??'—'}</span></div><p class="fine">Выигрыши и реферальные начисления.</p><p class="fine">${wallet.withdraw_unlocked?'Доступно к выводу: '+wallet.withdraw_available+' ⭐':'🔒 Вывод откроется после подтверждения задания менеджером.'}${wallet.reserved?' · В заявке: '+wallet.reserved+' ⭐':''}</p>${statusHtml()}<button class="btn gold" id="wd">Вывести звёзды</button>`;
+  const payoutHint=wallet.reserved>0
+    ?'Заявка на вывод ожидает обработки менеджером.'
+    :wallet.withdraw_unlocked
+      ?'Подтверждённых заданий для вывода: '+wallet.available_task_count+'. Доступно: '+wallet.withdraw_available+' ⭐.'
+      :wallet.task_request_pending
+        ?'Запрос на новое задание отправлен. Ожидай ответа менеджера.'
+        :'Для каждого вывода требуется отдельное новое подтверждённое задание.';
+  $('#balprof').innerHTML=`<div style="color:var(--mu);font-size:13px">Ваш баланс</div><div class="num"><svg class="ts coin"><use href="#tgstar"/></svg><span id="profileBalance">${CFG.balance??'—'}</span></div><p class="fine">Выигрыши и реферальные начисления.</p><p class="fine">${payoutHint}${wallet.reserved?' · В заявке: '+wallet.reserved+' ⭐':''}</p>${statusHtml()}<button class="btn gold" id="wd">Вывести звёзды</button>`;
   $('#wd').disabled=withdrawBusy||!wallet.withdraw_unlocked||!(wallet.withdraw_available>0)||wallet.reserved>0;
   $('#wd').onclick=requestWithdrawal;
-  if(!wallet.withdraw_unlocked){
-    const help=document.createElement('button');help.className='btn alt';help.style.marginTop='10px';help.textContent='Получить задание у менеджера';
+  if(!wallet.withdraw_unlocked&&!wallet.reserved&&!wallet.task_request_pending){
+    const help=document.createElement('button');help.className='btn alt';help.style.marginTop='10px';help.textContent='Получить новое задание';
     help.disabled=claimBusy;
     help.onclick=()=>claimAction('/task/request',true);
     $('#balprof').appendChild(help);
   }
+  if($('#taskState'))renderTasks();
+  if($('#balanceAvailable'))renderBalance();
 }
 function openMgr(text){
   copyText(text);
@@ -464,7 +619,7 @@ function syncReferralEarnings(data=null){
   const valid=Number.isSafeInteger(earned)&&earned>=0&&Number.isSafeInteger(paid)&&paid>=0;
   const total=data?.balance;
   CFG.balance=valid&&Number.isSafeInteger(total)&&total>=0?total:null;
-  wallet={withdraw_unlocked:data?.withdraw_unlocked===true,withdraw_available:Number.isSafeInteger(data?.withdraw_available)?data.withdraw_available:0,reserved:Number.isSafeInteger(data?.reserved)?data.reserved:0};
+  wallet={withdraw_unlocked:data?.withdraw_unlocked===true,withdraw_available:Number.isSafeInteger(data?.withdraw_available)?data.withdraw_available:0,reserved:Number.isSafeInteger(data?.reserved)?data.reserved:0,available_task_count:Number.isSafeInteger(data?.available_task_count)?data.available_task_count:0,task_request_pending:data?.task_request_pending===true};
   $('#wd').disabled=withdrawBusy||!wallet.withdraw_unlocked||wallet.withdraw_available<=0||wallet.reserved>0;
   document.querySelectorAll('.bv,#profileBalance').forEach(e=>e.textContent=CFG.balance??'—');
   $('#refearned').textContent=valid?earned:'—';
@@ -545,13 +700,13 @@ function syncReferralRequirement(){
   const status=claim.status;
   const expired=!!st.ts&&Date.now()>=st.ts+CFG.days*864e5;
   first.checked=qualified||status==='paid';
-  second.checked=status==='paid'||wallet.withdraw_unlocked;
+  second.checked=status==='paid';
   first.disabled=second.disabled=true;
   $('#claimProgress').textContent=status==='paid'?'3 / 3 · Подтверждено':referralStatus.available?Math.min(referralStatus.qualified_count,3)+' / 3':'— / 3';
-  $('#taskProgress').textContent=wallet.withdraw_unlocked?'Подтверждено менеджером':!claimAvailable?'Проверяем статус…':({none:'Получи задание у менеджера',task:'Выполни задание',review:'Ожидает проверки менеджером',rework:'Требуется доработка',paid:'Подтверждено менеджером'})[status];
+  $('#taskProgress').textContent=status==='paid'?'Подтверждено менеджером':wallet.task_request_pending?'Ожидает нового задания менеджера':wallet.withdraw_unlocked?'Есть подтверждённое задание для вывода':!claimAvailable?'Проверяем статус…':({none:'Получи задание у менеджера',task:'Выполни задание',review:'Ожидает проверки менеджером',rework:'Требуется доработка'})[status];
   $('#done').disabled=!(claimAvailable&&qualified&&(['task','rework'].includes(status)||(status==='none'&&wallet.withdraw_unlocked))&&!expired&&!claimBusy);
   $('#done').textContent=({review:'Ожидает проверки',paid:'Выигрыш начислен',rework:'Отправить повторно'})[status]||'Отправить на проверку';
-  $('#task').disabled=!claimAvailable||expired||claimBusy||wallet.withdraw_unlocked||['review','paid'].includes(status);
+  $('#task').disabled=!claimAvailable||expired||claimBusy||wallet.withdraw_unlocked||wallet.reserved>0||['review','paid'].includes(status);
   $('#claimNote').textContent=!claimAvailable?'Статус загружается с сервера.':status==='paid'?'Выигрыш начислен на баланс!':status==='review'?'Заявка отправлена. Менеджер проверит выполнение задания.':status==='rework'?(claim.note||'Уточни детали у менеджера.'):'Отправляй заявку только после выполнения задания. Галочку поставит менеджер после проверки.';
 }
 async function apiRequest(path,body){
@@ -569,6 +724,8 @@ function go(v){
   try{refresh()}catch(e){console.error(e)}
   if(v==='cases')return busy?show('s2'):st.prize?renderWin():show('s1');
   if(v==='friends'){$('#reflink').textContent=refLink();show('s4');loadFriends();return}
+  if(v==='tasks'){show('s8');renderTasks();loadFriends({silent:true});return}
+  if(v==='balance'){show('s9');renderBalance();loadFriends({silent:true});loadWalletHistory();return}
   if(v==='admin'&&adminAllowed){show('s7');loadAdmin(true);return;}
   show('s5');
   loadFriends({silent:true});
@@ -606,7 +763,7 @@ async function openCase(){
 
     const pv=Number(data.prize);
 
-    if(!STARS.includes(pv)){
+    if(!validSavedPrize(pv)){
       throw new Error('Сервер вернул неизвестный приз');
     }
 
@@ -627,7 +784,7 @@ async function openCase(){
       arr.push(k===T?pv:STARS[Math.floor(Math.random()*STARS.length)]);
     }
 
-    reel.innerHTML=arr.map(v=>`<div class="cell${v>=350?' hi':''}"><svg class="ts coin"><use href="#tgstar"/></svg><em>${v}</em></div>`).join('');
+    reel.innerHTML=arr.map(v=>`<div class="cell${v>=500?' hi':''}"><svg class="ts coin"><use href="#tgstar"/></svg><em>${v}</em></div>`).join('');
     reel.style.transition='none';
     reel.style.transform='translateX(0)';
     void reel.offsetWidth;
@@ -692,6 +849,8 @@ async function claimAction(path,openChat=false){
   finally{claimBusy=false;syncReferralRequirement();loadFriends({silent:true});}
 }
 $('#task').onclick=()=>{if(!$('#task').disabled)claimAction('/task/request',true)};
+$('#taskRequest').onclick=()=>{if(!$('#taskRequest').disabled)claimAction('/task/request',true)};
+$('#taskToBalance').onclick=()=>go('balance');
 $('#done').onclick=()=>{if(!$('#done').disabled)claimAction('/claim/submit')};
 function tick(){
   const left=st.ts+CFG.days*864e5-Date.now(),el=$('#timer');
@@ -730,14 +889,109 @@ async function requestWithdrawal(){
   const stars=Number(raw);
   if(!Number.isSafeInteger(stars)||stars<=0||stars>wallet.withdraw_available){toast('Недостаточно доступных звёзд');return}
   withdrawBusy=true;claimEpoch++;refresh();
-  try{const data=await apiRequest('/withdraw/request',{stars});claimEpoch++;wallet=data.wallet;CFG.balance=wallet.balance;toast('Заявка на вывод отправлена')}
+  try{const data=await apiRequest('/withdraw/request',{stars});claimEpoch++;wallet=data.wallet;CFG.balance=wallet.balance;toast('Заявка отправлена. Подтверждённое задание зарезервировано.')}
   catch(error){toast(error.message)}
   finally{withdrawBusy=false;refresh();loadFriends({silent:true})}
 }
 function historyHTML(rows){
   return rows.length?rows.map(r=>'<div class="card admin-meta"><strong>'+escapeHTML(r.kind)+' · '+escapeHTML(r.status)+'</strong><span>'+escapeHTML(r.stars)+' ⭐ · '+escapeHTML(new Date(r.at).toLocaleString('ru-RU'))+'</span>'+(r.note?'<span>'+escapeHTML(r.note)+'</span>':'')+'</div>').join(''):'<p class="fine">Операций пока нет</p>';
 }
+function renderTasks(){
+  const box=$('#taskState'),button=$('#taskRequest');
+  if(!box||!button)return;
+  const friends=referralStatus.available?Math.min(3,referralStatus.qualified_count):'—';
+  let title='Получи персональное задание';
+  let note='Менеджер сообщит партнёра, необходимые действия и вознаграждение до выполнения. После выполнения отправь задание на проверку.';
+  let badge='ОЖИДАЕТ ДЕЙСТВИЯ';
+  if(wallet.reserved>0){
+    title='Заявка на вывод обрабатывается';
+    note='Дождись решения менеджера. После обработки заявки статус и доступные действия обновятся здесь.';
+    badge='ЗАЯВКА НА ВЫВОД';
+  }else if(claim.status==='review'){
+    title='Задание на проверке';
+    note='Менеджер проверяет выполнение. Когда статус изменится, информация появится здесь.';
+    badge='НА ПРОВЕРКЕ';
+  }else if(claim.status==='rework'){
+    title='Нужно уточнение';
+    note=claim.note||'Свяжись с менеджером, чтобы уточнить, что нужно исправить, затем отправь задание повторно.';
+    badge='ТРЕБУЕТ ДОРАБОТКИ';
+  }else if(wallet.task_request_pending||claim.status==='task'){
+    title='Запрос отправлен менеджеру';
+    note='Менеджер получил запрос на персональное задание. Ожидай сообщение в Telegram.';
+    badge='ОЖИДАЕТ МЕНЕДЖЕРА';
+  }else if(wallet.withdraw_unlocked){
+    title='Задание подтверждено';
+    note='У тебя есть подтверждённое задание для одной заявки на вывод. Перейди в раздел «Баланс».';
+    badge='ГОТОВО К ВЫВОДУ';
+  }else if(st.prize&&claim.status!=='paid'){
+    title='Забери свой выигрыш';
+    note='Пригласи трёх друзей, которые подпишутся на канал и откроют кейс, и выполни персональное задание менеджера. После проверки выигрыш будет начислен на баланс.';
+    badge='ПЕРВОНАЧАЛЬНЫЙ ВЫИГРЫШ';
+  }else if(!st.prize&&!(Number(CFG.balance)>0)){
+    title='Сначала открой FREE PACK';
+    note='После открытия кейса появятся условия получения выигрыша и срок их выполнения.';
+    badge='FREE PACK';
+  }else{
+    title='Новое партнёрское задание';
+    note='Запроси у менеджера новое задание. Каждое подтверждённое задание даёт право на одну заявку на вывод.';
+    badge='НОВОЕ ЗАДАНИЕ';
+  }
+  box.innerHTML='<div class="section-kicker">'+badge+'</div><div class="state-title">'+escapeHTML(title)+'</div><p class="state-note">'+escapeHTML(note)+'</p><div class="state-meta"><span class="state-chip">Друзья: '+friends+'/3</span><span class="state-chip">Статус: '+escapeHTML(CLAIM_LABELS[claim.status]||'Нет заявки')+'</span></div>';
+  if(claim.status==='rework'){
+    button.disabled=false;button.textContent='Уточнить у менеджера';button.onclick=()=>openMgr(CFG.doneText+' Мой Telegram ID: '+TELEGRAM_USER_ID);
+  }else if(wallet.withdraw_unlocked){
+    button.disabled=false;button.textContent='Перейти к выводу';button.onclick=()=>go('balance');
+  }else if(wallet.reserved>0){
+    button.disabled=true;button.textContent='Заявка обрабатывается';button.onclick=null;
+  }else if(wallet.task_request_pending||claim.status==='task'){
+    button.disabled=true;button.textContent='Запрос уже отправлен';button.onclick=null;
+  }else if(claim.status==='review'){
+    button.disabled=true;button.textContent='Ожидай проверки';button.onclick=null;
+  }else if(!st.prize&&!(Number(CFG.balance)>0)){
+    button.disabled=true;button.textContent='Сначала открой FREE PACK';button.onclick=null;
+  }else{
+    button.disabled=claimBusy;button.textContent='Получить задание у менеджера';button.onclick=()=>claimAction('/task/request',true);
+  }
+}
+function renderBalance(){
+  if(!$('#balanceAvailable'))return;
+  const total=Number.isSafeInteger(CFG.balance)?CFG.balance:null;
+  $('#balanceAvailable').textContent=wallet.withdraw_available||0;
+  $('#balanceTotal').textContent=total===null?'—':total;
+  $('#balanceReserved').textContent=(wallet.reserved||0)+' ⭐';
+  $('#balanceTasks').textContent=wallet.available_task_count||0;
+  let status='Нет задания для вывода';
+  let hint='Чтобы оформить вывод, получи и выполни персональное задание менеджера. Каждое подтверждённое задание даёт право на одну заявку.';
+  if(wallet.reserved>0){status='Заявка обрабатывается';hint='Звёзды зарезервированы до решения по текущей заявке.'}
+  else if(wallet.withdraw_unlocked){status='Можно оформить вывод';hint='Есть подтверждённое задание. Оно даёт право на одну заявку на вывод.'}
+  else if(wallet.task_request_pending){status='Ожидается задание';hint='Запрос уже отправлен менеджеру. Дождись ответа в Telegram.'}
+  $('#balanceStatus').textContent=status;
+  $('#balanceHint').textContent=hint;
+  const button=$('#withdrawNow');
+  if(wallet.withdraw_unlocked&&!wallet.reserved){
+    button.disabled=withdrawBusy;button.textContent='Вывести звёзды';button.onclick=requestWithdrawal;
+  }else if(wallet.reserved>0||wallet.task_request_pending){
+    button.disabled=true;button.textContent=wallet.reserved>0?'Заявка обрабатывается':'Ожидай задание менеджера';button.onclick=null;
+  }else if(!st.prize&&!(Number(CFG.balance)>0)){
+    button.disabled=false;button.textContent='Открыть FREE PACK';button.onclick=()=>go('cases');
+  }else{
+    button.disabled=false;button.textContent='Получить задание';button.onclick=()=>go('tasks');
+  }
+}
+async function loadWalletHistory(){
+  const target=$('#balanceHistoryList');
+  if(!target)return;
+  target.innerHTML='<p class="fine">Загружаем историю…</p>';
+  try{target.innerHTML=historyHTML((await apiRequest('/wallet/history')).history)}
+  catch(error){target.innerHTML='<p class="fine">'+escapeHTML(error.message)+'</p>'}
+}
 $('#myHistory').onclick=async()=>{try{$('#myHistoryList').innerHTML=historyHTML((await apiRequest('/wallet/history')).history)}catch(error){toast(error.message)}};
+$('#balanceHistory').onclick=loadWalletHistory;
+$('#profileOpenBalance').onclick=()=>go('balance');
+$('#profileOpenTasks').onclick=()=>go('tasks');
+$('#profileSupport').onclick=()=>openTG(CFG.mgr);
+$('#topBalance').onclick=()=>go('balance');
+$('#topBalance').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('balance')}};
 /* ===== Админ-панель: все действия авторизует сервер ===== */
 let adminOffset=0,adminLoading=false,adminMore=false;
 $('#adminOpen').onclick=()=>{if(adminAllowed)go('admin')};
@@ -756,15 +1010,22 @@ async function loadAdmin(reset=false){
     if(!data.users.length)list.textContent='Пользователи не найдены';
     for(const u of data.users){
       const card=document.createElement('div');card.className='card admin-user';
-      card.innerHTML='<strong class="admin-name">'+escapeHTML(u.username?'@'+u.username:u.first_name||'Игрок')+'</strong><span class="admin-state">'+escapeHTML((u.status==='none'&&u.task_requested_at?'Получает задание':CLAIM_LABELS[u.status])||'Нет заявки')+'</span><div class="admin-meta"><span>ID: '+escapeHTML(u.id)+'</span><span>Выигрыш: '+escapeHTML(u.prize??'—')+' ⭐ · Друзья: '+escapeHTML(u.qualified_count)+'/3</span><span>Баланс: '+escapeHTML(u.balance)+' ⭐ · Резерв: '+escapeHTML(u.reserved)+' ⭐</span><span>Рефералы: '+escapeHTML(u.referral_earned)+' ⭐ · Кейс: '+escapeHTML(u.case_earned)+' ⭐</span><span>Вывод: '+(u.unlocked?'разблокирован':'заблокирован')+'</span>'+(u.offer?'<span>Задание: '+escapeHTML(u.offer)+'</span>':'')+(u.note?'<span>Комментарий: '+escapeHTML(u.note)+'</span>':'')+'</div>';
+      card.innerHTML='<strong class="admin-name">'+escapeHTML(u.username?'@'+u.username:u.first_name||'Игрок')+'</strong><span class="admin-state">'+escapeHTML(['task','review','rework'].includes(u.status)?(CLAIM_LABELS[u.status]||'На проверке'):(u.task_request_pending?'Запросил новое задание':(u.status==='none'&&u.task_requested_at?'Получает задание':CLAIM_LABELS[u.status])||'Нет заявки'))+'</span><div class="admin-meta"><span>ID: '+escapeHTML(u.id)+'</span><span>Выигрыш: '+escapeHTML(u.prize??'—')+' ⭐ · Друзья: '+escapeHTML(u.qualified_count)+'/3</span><span>Баланс: '+escapeHTML(u.balance)+' ⭐ · Резерв: '+escapeHTML(u.reserved)+' ⭐</span><span>Рефералы: '+escapeHTML(u.referral_earned)+' ⭐ · Кейс: '+escapeHTML(u.case_earned)+' ⭐</span><span>Доступно выводов по заданиям: '+escapeHTML(u.available_task_count)+'</span>'+(u.offer?'<span>Последнее задание: '+escapeHTML(u.offer)+'</span>':'')+(u.note?'<span>Комментарий: '+escapeHTML(u.note)+'</span>':'')+'</div>';
       list.appendChild(card);
       function addButton(label,fn,primary=false){const btn=document.createElement('button');btn.className='btn '+(primary?'':'alt');btn.textContent=label;btn.onclick=fn;card.appendChild(btn);return btn}
       if(u.username&&/^[A-Za-z0-9_]+$/.test(u.username))addButton('Открыть чат',()=>openTG('https://t.me/'+u.username));
-      const askOffer=()=>u.unlocked?'':(window.prompt('Название фактически выполненного задания (например, Альфа-Банк или согласованный оффер)')||'').trim();
-      if(!u.unlocked)addButton('Подтвердить задание · открыть вывод',()=>{const offer=askOffer();if(offer&&window.confirm('Задание действительно выполнено и проверено?'))adminCall('/admin/verify-task',{id:u.id,offer},card)},true);
+      const askOffer=()=> (window.prompt('Название фактически выполненного партнёрского задания')||'').trim();
+      if(u.task_request_pending&&!['task','review','rework'].includes(u.status)&&!Number(u.reserved)){
+        addButton('Подтвердить новое задание · +1 вывод',()=>{
+          const offer=askOffer();
+          if(offer&&window.confirm('Задание действительно выполнено и проверено? Это даст право ровно на одну заявку на вывод.')){
+            adminCall('/admin/verify-task',{id:u.id,offer},card)
+          }
+        },true);
+      }
       if(u.prize&&u.status!=='paid'&&u.qualified_count>=3&&(u.active||u.status==='review')){
         if(u.status!=='review')addButton('Внести в список на проверку',()=>adminCall('/admin/decision',{id:u.id,action:'queue',revision:u.revision},card));
-        addButton('Подтвердить и начислить '+u.prize+' ⭐',()=>{const offer=askOffer();if(!u.unlocked&&!offer)return;if(window.confirm('Задание проверено. Начислить '+u.prize+' звёзд?'))adminCall('/admin/decision',{id:u.id,action:'approve',revision:u.revision,offer},card)},true);
+        addButton('Подтвердить и начислить '+u.prize+' ⭐',()=>{const offer=u.unlocked?'':askOffer();if(!u.unlocked&&!offer)return;if(window.confirm('Проверить задание и начислить '+u.prize+' звёзд? Подтверждение также даст право на одну заявку на вывод.'))adminCall('/admin/decision',{id:u.id,action:'approve',revision:u.revision,offer},card)},true);
       }
       if(u.status==='review')addButton('Вернуть на доработку',()=>{const note=(window.prompt('Причина возврата')||'').trim();if(note)adminCall('/admin/decision',{id:u.id,action:'rework',revision:u.revision,note},card)});
       if(u.withdrawal_id){
@@ -832,7 +1093,7 @@ async function initApp(){
       if(busy){await loadFriends({silent:true});return;}
       if(data.opened){
         const pv=Number(data.prize);
-        if(!STARS.includes(pv)){
+        if(!validSavedPrize(pv)){
           throw new Error('Сервер вернул неизвестный приз');
         }
 
