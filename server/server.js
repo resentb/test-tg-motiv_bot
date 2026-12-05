@@ -295,7 +295,7 @@ app.get('/api/case/status', requireTelegram, requireSubscription, async (req, re
     const { id: userId, isNew } = await ensureUser(client, req.telegram.user);
     if (isNew) await registerReferral(client, userId, req.telegram.startParam);
     const result = await client.query(
-      'SELECT prize, opened_at FROM cases WHERE telegram_id = $1',
+      'SELECT prize, opened_at, duration_days FROM cases WHERE telegram_id = $1',
       [userId]
     );
     await client.query('COMMIT');
@@ -304,7 +304,8 @@ app.get('/api/case/status', requireTelegram, requireSubscription, async (req, re
     return res.json({
       opened: true,
       prize: result.rows[0].prize,
-      opened_at: result.rows[0].opened_at
+      opened_at: result.rows[0].opened_at,
+      duration_days: result.rows[0].duration_days
     });
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
@@ -324,7 +325,7 @@ app.post('/api/case/open', requireTelegram, requireSubscription, async (req, res
     if (isNew) await registerReferral(client, userId, req.telegram.startParam);
 
     const existing = await client.query(
-      'SELECT prize, opened_at FROM cases WHERE telegram_id = $1',
+      'SELECT prize, opened_at, duration_days FROM cases WHERE telegram_id = $1',
       [userId]
     );
 
@@ -333,6 +334,7 @@ app.post('/api/case/open', requireTelegram, requireSubscription, async (req, res
       return res.json({
         prize: existing.rows[0].prize,
         opened_at: existing.rows[0].opened_at,
+        duration_days: existing.rows[0].duration_days,
         already_opened: true
       });
     }
@@ -341,7 +343,7 @@ app.post('/api/case/open', requireTelegram, requireSubscription, async (req, res
 
     const result = await client.query(
       `INSERT INTO cases (telegram_id, prize)
-       VALUES ($1, $2) RETURNING prize, opened_at`,
+       VALUES ($1, $2) RETURNING prize, opened_at, duration_days`,
       [userId, prize]
     );
 
@@ -350,6 +352,7 @@ app.post('/api/case/open', requireTelegram, requireSubscription, async (req, res
     res.json({
       prize: result.rows[0].prize,
       opened_at: result.rows[0].opened_at,
+      duration_days: result.rows[0].duration_days,
       already_opened: false
     });
   } catch (error) {
@@ -399,7 +402,7 @@ function transaction(handler) {
 }
 async function lockCase(client,id) {
   const {rows}=await client.query(
-    "SELECT prize, opened_at, NOW() < opened_at + INTERVAL '7 days' AS active FROM cases WHERE telegram_id=$1 FOR UPDATE",[id]);
+    "SELECT prize, opened_at, NOW() < opened_at + duration_days*INTERVAL '24 hours' AS active FROM cases WHERE telegram_id=$1 FOR UPDATE",[id]);
   if(!rows.length) throw apiError(404,'Кейс не открыт');
   return rows[0];
 }
@@ -460,7 +463,7 @@ app.get('/api/admin/users', requireTelegram, requireAdmin, transaction(async(cli
       (tr.telegram_id IS NOT NULL) AS task_request_pending,
       last_task.offer,last_task.verified_at AS last_task_verified_at,
       tr.requested_at AS task_requested_at,
-      (c.opened_at+INTERVAL '7 days'>NOW()) IS TRUE AS active,
+      (c.opened_at+c.duration_days*INTERVAL '24 hours'>NOW()) IS TRUE AS active,
       pw.id::text AS withdrawal_id,pw.stars AS withdrawal_stars
     FROM users u LEFT JOIN cases c ON c.telegram_id=u.telegram_id
     LEFT JOIN case_claims cc ON cc.telegram_id=u.telegram_id
@@ -487,7 +490,7 @@ app.get('/api/admin/users', requireTelegram, requireAdmin, transaction(async(cli
     LEFT JOIN LATERAL (SELECT COUNT(*)::int AS qualified_count FROM referrals r
       JOIN cases ic ON ic.telegram_id=r.invited_id WHERE r.referrer_id=u.telegram_id) r ON TRUE
     WHERE ($1='' OR u.telegram_id::text=$1 OR strpos(lower(COALESCE(u.username,'')),lower(ltrim($1,'@')))>0 OR strpos(lower(COALESCE(u.first_name,'')),lower($1))>0)
-      AND ($2='all' OR ($2='withdrawals' AND pw.id IS NOT NULL) OR ($2='task' AND (tr.telegram_id IS NOT NULL OR COALESCE(cc.status,'none')='task')) OR ($2='requested' AND tr.telegram_id IS NOT NULL) OR ($2='case_ready' AND c.telegram_id IS NOT NULL AND COALESCE(cc.status,'none')<>'paid' AND r.qualified_count>=3 AND (c.opened_at+INTERVAL '7 days'>NOW() OR cc.status='review')) OR COALESCE(cc.status,'none')=$2)
+      AND ($2='all' OR ($2='withdrawals' AND pw.id IS NOT NULL) OR ($2='task' AND (tr.telegram_id IS NOT NULL OR COALESCE(cc.status,'none')='task')) OR ($2='requested' AND tr.telegram_id IS NOT NULL) OR ($2='case_ready' AND c.telegram_id IS NOT NULL AND COALESCE(cc.status,'none')<>'paid' AND r.qualified_count>=3 AND (c.opened_at+c.duration_days*INTERVAL '24 hours'>NOW() OR cc.status='review')) OR COALESCE(cc.status,'none')=$2)
     ORDER BY (pw.id IS NOT NULL) DESC,(tr.telegram_id IS NOT NULL) DESC,(cc.status='review') DESC NULLS LAST,tr.requested_at DESC NULLS LAST,cc.submitted_at DESC NULLS LAST,u.created_at DESC,u.telegram_id DESC
     LIMIT 51 OFFSET $3`,[q,filter,offset]);
   return {stats,users:rows.slice(0,50).map(u=>({...u,case_referral_count:Number(u.qualified_count),test_referrals_bypassed:false})),has_more:rows.length>50,test_referrals_bypassed:false};
@@ -585,7 +588,7 @@ app.post('/api/task/request',requireTelegram,requireSubscription,transaction(asy
 }));
 async function ensureTaskRequest(client,id,actor){
   await recordTaskRequest(client,id);
-  const c=await client.query("SELECT telegram_id FROM cases WHERE telegram_id=$1 AND opened_at+INTERVAL '7 days'>NOW() FOR UPDATE",[id]);
+  const c=await client.query("SELECT telegram_id FROM cases WHERE telegram_id=$1 AND opened_at+duration_days*INTERVAL '24 hours'>NOW() FOR UPDATE",[id]);
   if(c.rowCount){
     const inserted=await client.query("INSERT INTO case_claims(telegram_id,status) VALUES($1,'task') ON CONFLICT(telegram_id) DO NOTHING RETURNING telegram_id",[id]);
     if(inserted.rowCount)await claimEvent(client,id,actor,'task');
@@ -662,7 +665,7 @@ app.post('/api/admin/verify-task',requireTelegram,requireAdmin,transaction(async
   const credit=await verifyTask(client,id,actor,String(req.body?.offer||'').trim().slice(0,150));
   if(!credit)throw apiError(409,'Задание уже подтверждено');
   if(claim.status!=='paid'&&!claim.task_verified){
-    const c=await client.query("SELECT telegram_id FROM cases WHERE telegram_id=$1 AND (opened_at+INTERVAL '7 days'>NOW() OR $2='review')",[id,claim.status]);
+    const c=await client.query("SELECT telegram_id FROM cases WHERE telegram_id=$1 AND (opened_at+duration_days*INTERVAL '24 hours'>NOW() OR $2='review')",[id,claim.status]);
     if(c.rowCount){
       if(claim.status==='none')await client.query("INSERT INTO case_claims(telegram_id,status) VALUES($1,'task')",[id]);
       await linkCaseTask(client,id,actor,credit.id);

@@ -22,6 +22,10 @@ CREATE TABLE IF NOT EXISTS cases (
   opened_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Preserve the seven-day promise for already opened cases; new cases get 72 hours.
+ALTER TABLE cases ADD COLUMN IF NOT EXISTS duration_days INTEGER NOT NULL DEFAULT 7 CHECK (duration_days IN (3,7));
+ALTER TABLE cases ALTER COLUMN duration_days SET DEFAULT 3;
+
 -- Idempotently allow current prizes while preserving previously issued case results.
 ALTER TABLE cases DROP CONSTRAINT IF EXISTS cases_prize_check;
 ALTER TABLE cases DROP CONSTRAINT IF EXISTS cases_prize_check_v2;
