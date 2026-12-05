@@ -363,6 +363,21 @@ body{background:radial-gradient(78% 34% at 50% 0%,#273b12 0%,#10180d 48%,transpa
     <div class="big"><div class="ava"><i class="av">И</i></div><h2 class="unm">Игрок</h2></div>
     <div class="stats" id="stats"></div>
     <div class="card bal" id="balprof"></div>
+
+    <div class="card profile-actions" id="profilePromo" style="border:1px solid #657a1b;background:linear-gradient(145deg,#253211,#14171b 62%)">
+      <div class="section-kicker">ЕЖЕНЕДЕЛЬНОЕ ЗАДАНИЕ · 18+</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 style="margin:0">Добавь WinlineR в профиль</h3><strong style="color:var(--lime);white-space:nowrap;font-size:22px">+50 ⭐</strong></div>
+      <p class="fine" style="text-align:left;margin:0">Размести текст в описании Telegram. За каждые 7 подтверждённых дней начисляем 50 звёзд на баланс.</p>
+      <div class="ref" id="profilePromoText" style="white-space:normal;overflow-wrap:anywhere">Реклама: задания и награды — @WinlinerAppBot</div>
+      <button class="btn alt" id="profilePromoCopy">Скопировать текст</button>
+      <div style="display:flex;justify-content:space-between;gap:8px"><small id="profilePromoDays">0 / 7 дней</small><small id="profilePromoEarned">Получено: 0 ⭐</small></div>
+      <div role="progressbar" aria-label="Дни задания" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0" id="profilePromoBar" style="height:8px;border-radius:8px;background:#333b26;overflow:hidden"><div id="profilePromoFill" style="height:100%;width:0%;background:var(--lime);border-radius:8px"></div></div>
+      <p class="fine" id="profilePromoStatus" aria-live="polite" style="text-align:left;margin:0">Загружаем статус…</p>
+      <label id="profilePromoConsentLabel" hidden style="font-size:12px;color:var(--mu)"><input type="checkbox" id="profilePromoConsent"> Мне есть 18 лет. Согласен на регулярную проверку описания ботом для этого задания.</label>
+      <button class="btn" id="profilePromoStart" disabled>Начать задание</button>
+      <button class="btn alt" id="profilePromoStop" hidden>Остановить задание</button>
+      <p class="fine" style="text-align:left;margin:0">Проверяем описание примерно каждые 12 часов. Если текст исчезнет или проверки будут недоступны дольше 30 часов, срок начинается заново. Начисление не заменяет отдельное задание для вывода. Участие добровольное.</p>
+    </div>
     <div class="card admin-controls"><h3>История операций</h3><button class="btn alt" id="myHistory">Показать историю</button><div id="myHistoryList"></div></div>
     <div class="card profile-actions">
       <div class="section-kicker">БЫСТРЫЕ ПЕРЕХОДЫ</div>
@@ -616,7 +631,7 @@ function refresh(){
       :wallet.task_request_pending
         ?'Запрос на новое задание отправлен. Ожидай ответа менеджера.'
         :'Для каждого вывода требуется отдельное новое подтверждённое задание.';
-  $('#balprof').innerHTML=`<div style="color:var(--mu);font-size:13px">Ваш баланс</div><div class="num"><svg class="ts coin"><use href="#tgstar"/></svg><span id="profileBalance">${CFG.balance??'—'}</span></div><p class="fine">Выигрыши и реферальные начисления.</p><p class="fine">${payoutHint}${wallet.reserved?' · В заявке: '+wallet.reserved+' ⭐':''}</p>${statusHtml()}<button class="btn gold" id="wd">Вывести звёзды</button>`;
+  $('#balprof').innerHTML=`<div style="color:var(--mu);font-size:13px">Ваш баланс</div><div class="num"><svg class="ts coin"><use href="#tgstar"/></svg><span id="profileBalance">${CFG.balance??'—'}</span></div><p class="fine">Выигрыши, реферальные и другие подтверждённые начисления.</p><p class="fine">${payoutHint}${wallet.reserved?' · В заявке: '+wallet.reserved+' ⭐':''}</p>${statusHtml()}<button class="btn gold" id="wd">Вывести звёзды</button>`;
   $('#wd').disabled=withdrawBusy||!wallet.withdraw_unlocked||!(wallet.withdraw_available>0)||wallet.reserved>0;
   $('#wd').onclick=requestWithdrawal;
   if(!wallet.withdraw_unlocked&&!wallet.reserved&&!wallet.task_request_pending){
@@ -771,6 +786,7 @@ function go(v){
   if(v==='admin'&&adminAllowed){show('s7');loadAdmin(true);return;}
   show('s5');
   loadFriends({silent:true});
+  loadProfilePromo();
 }
 document.querySelectorAll('.nav button[data-v]').forEach(button=>{
   button.addEventListener('click',()=>go(button.dataset.v));
@@ -1016,6 +1032,50 @@ async function loadWalletHistory(){
 }
 $('#myHistory').onclick=async()=>{try{$('#myHistoryList').innerHTML=historyHTML((await apiRequest('/wallet/history')).history)}catch(error){toast(error.message)}};
 $('#balanceHistory').onclick=loadWalletHistory;
+
+let profilePromoBusy=false,profilePromoState=null;
+function renderProfilePromo(p){
+  profilePromoState=p;
+  const active=p.active===true,enabled=p.enabled===true;
+  const days=active&&p.started_at?Math.max(0,Math.min(7,Math.floor((Date.parse(p.server_time)-Date.parse(p.started_at))/86400000))):0;
+  $('#profilePromoText').textContent=p.text;
+  $('#profilePromoDays').textContent=days+' / 7 дней';
+  $('#profilePromoEarned').textContent='Получено: '+p.earned+' ⭐';
+  $('#profilePromoFill').style.width=(days/7*100)+'%';
+  $('#profilePromoBar').setAttribute('aria-valuenow',String(days));
+  $('#profilePromoConsentLabel').hidden=active||!enabled;
+  $('#profilePromoStart').hidden=active;
+  $('#profilePromoStart').disabled=!enabled||profilePromoBusy||!$('#profilePromoConsent').checked;
+  $('#profilePromoStart').textContent=enabled?'Начать задание':'Набор пока закрыт';
+  $('#profilePromoStop').hidden=!active;
+  $('#profilePromoStop').disabled=profilePromoBusy;
+  const due=p.started_at?new Date(Date.parse(p.started_at)+7*86400000).toLocaleString('ru-RU'):'';
+  $('#profilePromoStatus').textContent=active?(p.status==='missing'?'Текст не найден. После восстановления начнётся новый период.':p.status==='retry'?'Не удалось проверить профиль. Повторим позже.':'Следующее начисление после успешной проверки: '+due):enabled?'Скопируй текст, вставь в описание Telegram и начни задание.':'Задание подготовлено. Набор участников пока закрыт.';
+}
+async function loadProfilePromo(){
+  if(profilePromoBusy||!inTG)return;
+  profilePromoBusy=true;
+  let error='';
+  try{profilePromoState=(await apiRequest('/profile-task')).profile_task}
+  catch(e){error='Не удалось загрузить задание. Открой профиль повторно.'}
+  finally{profilePromoBusy=false;if(profilePromoState)renderProfilePromo(profilePromoState);if(error)$('#profilePromoStatus').textContent=error}
+}
+async function profilePromoAction(action){
+  if(profilePromoBusy)return;
+  profilePromoBusy=true;$('#profilePromoStart').disabled=$('#profilePromoStop').disabled=true;
+  let error='';
+  try{
+    profilePromoState=(await apiRequest('/profile-task/'+action,action==='start'?{adult_consent:$('#profilePromoConsent').checked}:{})).profile_task;
+    toast(action==='start'?'Задание начато':'Задание остановлено');loadFriends({silent:true});
+  }catch(e){error=e.message;toast(error)}
+  finally{profilePromoBusy=false;if(profilePromoState)renderProfilePromo(profilePromoState);if(error)$('#profilePromoStatus').textContent=error}
+}
+$('#profilePromoCopy').onclick=async()=>{await copyText($('#profilePromoText').textContent);toast('Текст скопирован')};
+$('#profilePromoConsent').onchange=()=>{if(profilePromoState)renderProfilePromo(profilePromoState)};
+$('#profilePromoStart').onclick=()=>profilePromoAction('start');
+$('#profilePromoStop').onclick=()=>profilePromoAction('stop');
+setInterval(()=>{if(currentView==='profile'&&!document.hidden)loadProfilePromo()},60000);
+
 $('#profileOpenBalance').onclick=()=>go('balance');
 $('#profileOpenTasks').onclick=()=>go('tasks');
 $('#profileSupport').onclick=()=>openTG(CFG.mgr);
