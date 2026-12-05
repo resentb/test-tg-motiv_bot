@@ -160,11 +160,3 @@ SELECT telegram_id,requested_at FROM case_claims ON CONFLICT(telegram_id) DO NOT
 DELETE FROM task_requests tr
 USING task_credits tc
 WHERE tr.telegram_id=tc.telegram_id AND tr.requested_at<=tc.verified_at;
-
-
--- Profile promotion state; existing test reset clears users and balance_adjustments.
-ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_task_started_at TIMESTAMPTZ;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_task_last_check TIMESTAMPTZ;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_task_next_check TIMESTAMPTZ;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_task_status TEXT NOT NULL DEFAULT 'idle';
-CREATE INDEX IF NOT EXISTS users_profile_task_due_idx ON users(profile_task_next_check) WHERE profile_task_next_check IS NOT NULL;
