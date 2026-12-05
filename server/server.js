@@ -120,6 +120,7 @@ async function requireSubscription(req, res, next) {
           chat_id: REQUIRED_CHANNEL,
           user_id: req.telegram.user.id
         })
+        ,signal: AbortSignal.timeout(10000)
       }
     );
     const result = await response.json();
@@ -363,8 +364,8 @@ function requireAdmin(req, res, next) {
 }
 async function getClaim(client, id) {
   const {rows} = await client.query(
-    'SELECT status, requested_at, submitted_at, reviewed_at, note, credited_stars, revision FROM case_claims WHERE telegram_id=$1', [id]);
-  return rows[0] || {status:'none', credited_stars:0, revision:0, note:''};
+    'SELECT status, requested_at, submitted_at, reviewed_at, note, credited_stars, revision, (verified_task_credit_id IS NOT NULL OR status=\'paid\') AS task_verified, verified_task_credit_id::text FROM case_claims WHERE telegram_id=$1', [id]);
+  return rows[0] || {status:'none', credited_stars:0, revision:0, note:'',task_verified:false,verified_task_credit_id:null};
 }
 async function qualifiedReferrals(client, id) {
   const {rows} = await client.query(
@@ -437,6 +438,7 @@ app.get('/api/admin/users', requireTelegram, requireAdmin, transaction(async(cli
     (SELECT COUNT(*)::int FROM case_claims WHERE status='review') AS review,
     (SELECT COALESCE(SUM(credited_stars),0)::bigint FROM case_claims) AS credited,
     (SELECT COUNT(*)::int FROM task_credits) AS verified,
+    (SELECT COUNT(DISTINCT telegram_id)::int FROM task_credits) AS verified_users,
     (SELECT COUNT(*)::int FROM task_requests) AS requested,
     (SELECT COUNT(*)::int FROM case_claims WHERE submitted_at IS NOT NULL) AS submitted,
     (SELECT COUNT(*)::int FROM withdrawals WHERE status='pending') AS pending,
@@ -444,6 +446,7 @@ app.get('/api/admin/users', requireTelegram, requireAdmin, transaction(async(cli
   const {rows}=await client.query(`SELECT u.telegram_id::text AS id,u.username,u.first_name,
       c.prize,c.opened_at,COALESCE(cc.status,'none') AS status,cc.note,cc.submitted_at,cc.requested_at,
       COALESCE(cc.revision,0) AS revision,COALESCE(cc.credited_stars,0) AS case_earned,
+       (cc.verified_task_credit_id IS NOT NULL OR COALESCE(cc.status,'none')='paid') AS case_task_verified,
       r.qualified_count,
       GREATEST(r.qualified_count-3,0)*30 AS referral_earned,
       COALESCE(cc.credited_stars,0)+GREATEST(r.qualified_count-3,0)*30+COALESCE(a.delta,0)-COALESCE(w.paid,0) AS balance,
@@ -480,8 +483,8 @@ app.get('/api/admin/users', requireTelegram, requireAdmin, transaction(async(cli
     LEFT JOIN LATERAL (SELECT COUNT(*)::int AS qualified_count FROM referrals r
       JOIN cases ic ON ic.telegram_id=r.invited_id WHERE r.referrer_id=u.telegram_id) r ON TRUE
     WHERE ($1='' OR u.telegram_id::text=$1 OR strpos(lower(COALESCE(u.username,'')),lower(ltrim($1,'@')))>0 OR strpos(lower(COALESCE(u.first_name,'')),lower($1))>0)
-      AND ($2='all' OR ($2='withdrawals' AND pw.id IS NOT NULL) OR ($2='task' AND (tr.telegram_id IS NOT NULL OR COALESCE(cc.status,'none')='task')) OR COALESCE(cc.status,'none')=$2)
-    ORDER BY (cc.status='review') DESC NULLS LAST,cc.submitted_at DESC NULLS LAST,u.created_at DESC,u.telegram_id DESC
+      AND ($2='all' OR ($2='withdrawals' AND pw.id IS NOT NULL) OR ($2='task' AND (tr.telegram_id IS NOT NULL OR COALESCE(cc.status,'none')='task')) OR ($2='requested' AND tr.telegram_id IS NOT NULL) OR ($2='case_ready' AND c.telegram_id IS NOT NULL AND COALESCE(cc.status,'none')<>'paid' AND r.qualified_count>=3 AND (c.opened_at+INTERVAL '7 days'>NOW() OR cc.status='review')) OR COALESCE(cc.status,'none')=$2)
+    ORDER BY (pw.id IS NOT NULL) DESC,(tr.telegram_id IS NOT NULL) DESC,(cc.status='review') DESC NULLS LAST,tr.requested_at DESC NULLS LAST,cc.submitted_at DESC NULLS LAST,u.created_at DESC,u.telegram_id DESC
     LIMIT 51 OFFSET $3`,[q,filter,offset]);
   return {stats,users:rows.slice(0,50),has_more:rows.length>50};
 }));
@@ -509,15 +512,20 @@ app.post('/api/admin/decision',requireTelegram,requireAdmin,transaction(async(cl
   if(action==='rework'&&old.status!=='review') throw apiError(409,'Сначала отправь заявку на проверку');
   if(action==='approve'&&old.status!=='review'&&!c.active) throw apiError(409,'Срок кейса истёк; можно подтвердить задание отдельно для вывода');
   if(action==='approve'){
-    await verifyTask(client,id,actor,String(req.body?.offer||'').trim().slice(0,150));
+    if(await qualifiedReferrals(client,id)<FREE_REFERRALS) throw apiError(409,'Недостаточно подтверждённых друзей');
     if(old.status==='none') await client.query("INSERT INTO case_claims(telegram_id,status) VALUES($1,'task')",[id]);
+    if(!old.verified_task_credit_id){
+      const existing=await availableTaskCredit(client,id);
+      const credit=existing || await verifyTask(client,id,actor,String(req.body?.offer||'').trim().slice(0,150));
+      if(!credit)throw apiError(409,'Не удалось определить подтверждённое задание. Обнови список.');
+      await linkCaseTask(client,id,actor,credit.id);
+    }
   }
-  if(action==='approve'&&await qualifiedReferrals(client,id)<FREE_REFERRALS) throw apiError(409,'Недостаточно подтверждённых друзей');
   const status=action==='approve'?'paid':'rework';
   const stars=action==='approve'?c.prize:0;
   await client.query('UPDATE case_claims SET status=$2,credited_stars=$3,note=$4,reviewed_at=NOW(),reviewed_by=$5,revision=revision+1 WHERE telegram_id=$1',[id,status,stars,note,actor]);
   await claimEvent(client,id,actor,action,note,stars);
-  await enqueueNotice(client,id,action==='approve'?'FREE PACK: выигрыш '+stars+' звёзд начислен. Подтверждённое задание даёт право на одну заявку на вывод. Для следующего вывода потребуется новое задание.':'FREE PACK: заявка на доработке. '+note);
+  await enqueueNotice(client,id,action==='approve'?'FREE PACK: выигрыш '+stars+' звёзд начислен. Статус доступного вывода смотри в приложении.':'FREE PACK: заявка на доработке. '+note);
   return {claim:await getClaim(client,id)};
 }));
 
@@ -568,14 +576,26 @@ app.post('/api/task/request',requireTelegram,requireSubscription,transaction(asy
   const w=await getWallet(client,id);
   if(w.reserved>0)throw apiError(409,'Твоя заявка на вывод ещё обрабатывается. Дождись результата.');
   if(w.withdraw_unlocked)throw apiError(409,'У тебя уже есть подтверждённое задание для одного вывода. Сначала используй его.');
-  if(!w.task_request_pending)await recordTaskRequest(client,id);
+  await ensureTaskRequest(client,id,id);
+  return {claim:await getClaim(client,id),wallet:await getWallet(client,id)};
+}));
+async function ensureTaskRequest(client,id,actor){
+  await recordTaskRequest(client,id);
   const c=await client.query("SELECT telegram_id FROM cases WHERE telegram_id=$1 AND opened_at+INTERVAL '7 days'>NOW() FOR UPDATE",[id]);
   if(c.rowCount){
     const inserted=await client.query("INSERT INTO case_claims(telegram_id,status) VALUES($1,'task') ON CONFLICT(telegram_id) DO NOTHING RETURNING telegram_id",[id]);
-    if(inserted.rowCount)await claimEvent(client,id,id,'task');
+    if(inserted.rowCount)await claimEvent(client,id,actor,'task');
   }
-  return {claim:await getClaim(client,id),wallet:await getWallet(client,id)};
-}));
+}
+async function availableTaskCredit(client,id){
+  const {rows}=await client.query("SELECT tc.id FROM task_credits tc WHERE tc.telegram_id=$1 AND NOT EXISTS (SELECT 1 FROM withdrawals w WHERE w.task_credit_id=tc.id AND w.status IN ('pending','paid')) ORDER BY tc.verified_at,tc.id LIMIT 1",[id]);
+  return rows[0]||null;
+}
+async function linkCaseTask(client,id,actor,creditId){
+  const changed=await client.query("UPDATE case_claims SET verified_task_credit_id=$2,revision=revision+1 WHERE telegram_id=$1 AND verified_task_credit_id IS NULL AND status<>'paid' RETURNING telegram_id",[id,creditId]);
+  if(changed.rowCount)await claimEvent(client,id,actor,'task_verified','Task credit #'+creditId);
+}
+
 async function verifyTask(client,id,actor,offer) {
   // Reuse an already verified, unused task credit for the initial case claim;
   // never create a second credit for the same completed task.
@@ -619,17 +639,32 @@ async function sendNotices(){
   }catch(error){if(c)await c.query('ROLLBACK').catch(()=>{});console.error('Notification outbox:',error.message)}
   finally{if(c)c.release();outboxBusy=false}
 }
+app.post('/api/admin/register-task-request',requireTelegram,requireAdmin,transaction(async(client,req)=>{
+  const id=String(req.body?.id||''),actor=String(req.telegram.user.id);
+  await lockUser(client,id);
+  const wallet=await getWallet(client,id);
+  if(wallet.reserved>0||wallet.withdraw_unlocked)throw apiError(409,'Есть активный вывод или неиспользованное задание');
+  await ensureTaskRequest(client,id,actor);
+  return {claim:await getClaim(client,id),wallet:await getWallet(client,id)};
+}));
 app.post('/api/admin/verify-task',requireTelegram,requireAdmin,transaction(async(client,req)=>{
   const id=String(req.body?.id||''),actor=String(req.telegram.user.id);
   await lockUser(client,id);
   const claim=await getClaim(client,id);
-  if(['task','review','rework'].includes(claim.status))throw apiError(409,'Это задание относится к первоначальному FREE PACK. Подтверди его через проверку выигрыша.');
   const wallet=await getWallet(client,id);
   if(wallet.reserved>0)throw apiError(409,'У пользователя уже есть заявка на вывод');
   if(wallet.withdraw_unlocked)throw apiError(409,'У пользователя уже есть неиспользованное задание для вывода');
-  if(!wallet.task_request_pending)throw apiError(409,'Пользователь не запрашивал новое задание');
-  await verifyTask(client,id,actor,String(req.body?.offer||'').trim().slice(0,150));
-  return {wallet:await getWallet(client,id)};
+  if(!wallet.task_request_pending)throw apiError(409,'Пользователь не запрашивал новое задание. Сначала зарегистрируй запрос.');
+  const credit=await verifyTask(client,id,actor,String(req.body?.offer||'').trim().slice(0,150));
+  if(!credit)throw apiError(409,'Задание уже подтверждено');
+  if(claim.status!=='paid'&&!claim.task_verified){
+    const c=await client.query("SELECT telegram_id FROM cases WHERE telegram_id=$1 AND (opened_at+INTERVAL '7 days'>NOW() OR $2='review')",[id,claim.status]);
+    if(c.rowCount){
+      if(claim.status==='none')await client.query("INSERT INTO case_claims(telegram_id,status) VALUES($1,'task')",[id]);
+      await linkCaseTask(client,id,actor,credit.id);
+    }
+  }
+  return {claim:await getClaim(client,id),wallet:await getWallet(client,id)};
 }));
 app.post('/api/withdraw/request',requireTelegram,requireSubscription,transaction(async(client,req)=>{
   const id=String(req.telegram.user.id);

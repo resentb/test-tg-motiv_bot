@@ -59,9 +59,6 @@ CREATE TABLE IF NOT EXISTS task_verifications (
   verified_by BIGINT NOT NULL,
   verified_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-INSERT INTO task_verifications(telegram_id,offer,verified_by,verified_at)
-SELECT telegram_id,'Ранее подтверждённое партнёрское задание',COALESCE(reviewed_by,telegram_id),COALESCE(reviewed_at,NOW())
-FROM case_claims WHERE status='paid' ON CONFLICT(telegram_id) DO NOTHING;
 
 -- Each row is one separately verified task and grants exactly one withdrawal request.
 CREATE TABLE IF NOT EXISTS task_credits (
@@ -77,11 +74,23 @@ CREATE UNIQUE INDEX IF NOT EXISTS task_credits_legacy_user_unique
 CREATE INDEX IF NOT EXISTS task_credits_user_idx
   ON task_credits(telegram_id,verified_at,id);
 
--- Import the old permanent unlock as a one-time task credit, without duplicating it on restarts.
+-- Import only genuinely legacy users without an existing task credit.
+-- Do not create a second credit for newly paid claims at every restart.
+INSERT INTO task_verifications(telegram_id,offer,verified_by,verified_at)
+SELECT cc.telegram_id,'Ранее подтверждённое партнёрское задание',COALESCE(cc.reviewed_by,cc.telegram_id),COALESCE(cc.reviewed_at,NOW())
+FROM case_claims cc WHERE cc.status='paid'
+AND NOT EXISTS (SELECT 1 FROM task_credits tc WHERE tc.telegram_id=cc.telegram_id)
+ON CONFLICT(telegram_id) DO NOTHING;
+
 INSERT INTO task_credits(telegram_id,offer,verified_by,verified_at,legacy_import)
-SELECT telegram_id,offer,verified_by,verified_at,TRUE
-FROM task_verifications
+SELECT tv.telegram_id,tv.offer,tv.verified_by,tv.verified_at,TRUE
+FROM task_verifications tv
+WHERE NOT EXISTS (SELECT 1 FROM task_credits tc WHERE tc.telegram_id=tv.telegram_id)
 ON CONFLICT DO NOTHING;
+
+-- A case can remember its verified task even after that credit was used for a withdrawal.
+ALTER TABLE case_claims ADD COLUMN IF NOT EXISTS verified_task_credit_id BIGINT REFERENCES task_credits(id) ON DELETE RESTRICT;
+
 
 CREATE TABLE IF NOT EXISTS withdrawals (
   id BIGSERIAL PRIMARY KEY,
@@ -108,6 +117,7 @@ WITH legacy_matches AS (
   FROM withdrawals w
   JOIN task_credits tc ON tc.telegram_id=w.telegram_id AND tc.legacy_import
   WHERE w.task_credit_id IS NULL AND w.status IN ('pending','paid')
+    AND NOT EXISTS (SELECT 1 FROM withdrawals used WHERE used.task_credit_id=tc.id AND used.status IN ('pending','paid'))
 )
 UPDATE withdrawals w
 SET task_credit_id=lm.task_credit_id
