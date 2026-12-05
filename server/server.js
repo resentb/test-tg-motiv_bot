@@ -15,14 +15,12 @@ const MAX_AGE = Number(process.env.WEBAPP_MAX_AGE_SECONDS || 86400);
 const PRIZES = [100, 200, 300, 400, 500, 600, 700];
 const REQUIRED_CHANNEL = '@Winliner_gift';
 const FREE_REFERRALS = 3;
-// QA only: never changes actual referral records or rewards. Defaults to OFF.
-const TEST_BYPASS_REFERRALS = process.env.TEST_BYPASS_REFERRALS === 'true';
-const caseReferralCount = actual => TEST_BYPASS_REFERRALS ? Math.max(FREE_REFERRALS, actual) : actual;
+// Production: only actual qualified referrals count.
+const DEFAULT_VERIFIED_OFFER = 'Партнёрское задание подтверждено менеджером';
 const REFERRAL_REWARD = 30;
 const ADMIN_IDS = new Set((process.env.ADMIN_TELEGRAM_IDS || '').split(/[\s,]+/).filter(id => /^\d+$/.test(id)));
 const isAdmin = id => ADMIN_IDS.has(String(id));
 
-if (TEST_BYPASS_REFERRALS) console.warn('[TEST MODE] Case referral requirement bypassed for all users');
 if (!BOT_TOKEN) console.warn('BOT_TOKEN is not configured');
 if (!DATABASE_URL) console.warn('DATABASE_URL is not configured');
 
@@ -229,7 +227,7 @@ async function registerReferral(client, invitedId, startParam) {
 app.get('/api/health', async (_req, res) => {
   try {
     await pool.query('SELECT 1');
-    res.json({ ok: true, service: 'free-pack-api', test_referrals_bypassed: TEST_BYPASS_REFERRALS });
+    res.json({ ok: true, service: 'free-pack-api', test_referrals_bypassed: false });
   } catch {
     res.status(503).json({ ok: false, error: 'Database unavailable' });
   }
@@ -272,8 +270,8 @@ app.get('/api/referrals', requireTelegram, requireSubscription, async (req, res)
         case_opened: row.case_opened
       })),
       qualified_count: qualifiedCount,
-      case_referral_count: caseReferralCount(qualifiedCount),
-      test_referrals_bypassed: TEST_BYPASS_REFERRALS,
+      case_referral_count: qualifiedCount,
+      test_referrals_bypassed: false,
       paid_referral_count: paidCount,
       referral_reward: REFERRAL_REWARD,
       referral_earned: paidCount * REFERRAL_REWARD,
@@ -428,7 +426,7 @@ app.post('/api/claim/submit', requireTelegram, requireSubscription, transaction(
     if(old.status!=='none'||!(await getWallet(client,id)).withdraw_unlocked)throw apiError(409,'Сначала получи персональное задание');
     await client.query("INSERT INTO case_claims(telegram_id,status) VALUES($1,'task')",[id]);
   }
-  if(!TEST_BYPASS_REFERRALS&&(await qualifiedReferrals(client,id))<FREE_REFERRALS) throw apiError(409,'Необходимо пригласить трёх друзей');
+  if((await qualifiedReferrals(client,id))<FREE_REFERRALS) throw apiError(409,'Необходимо пригласить трёх друзей');
   await client.query("UPDATE case_claims SET status='review',submitted_at=NOW(),note='',revision=revision+1 WHERE telegram_id=$1",[id]);
   await claimEvent(client,id,id,'submit');
   await notifyAdmins(client,'FREE PACK: новая заявка на проверку. Telegram ID: '+id);
@@ -489,10 +487,10 @@ app.get('/api/admin/users', requireTelegram, requireAdmin, transaction(async(cli
     LEFT JOIN LATERAL (SELECT COUNT(*)::int AS qualified_count FROM referrals r
       JOIN cases ic ON ic.telegram_id=r.invited_id WHERE r.referrer_id=u.telegram_id) r ON TRUE
     WHERE ($1='' OR u.telegram_id::text=$1 OR strpos(lower(COALESCE(u.username,'')),lower(ltrim($1,'@')))>0 OR strpos(lower(COALESCE(u.first_name,'')),lower($1))>0)
-      AND ($2='all' OR ($2='withdrawals' AND pw.id IS NOT NULL) OR ($2='task' AND (tr.telegram_id IS NOT NULL OR COALESCE(cc.status,'none')='task')) OR ($2='requested' AND tr.telegram_id IS NOT NULL) OR ($2='case_ready' AND c.telegram_id IS NOT NULL AND COALESCE(cc.status,'none')<>'paid' AND ($4::boolean OR r.qualified_count>=3) AND (c.opened_at+INTERVAL '7 days'>NOW() OR cc.status='review')) OR COALESCE(cc.status,'none')=$2)
+      AND ($2='all' OR ($2='withdrawals' AND pw.id IS NOT NULL) OR ($2='task' AND (tr.telegram_id IS NOT NULL OR COALESCE(cc.status,'none')='task')) OR ($2='requested' AND tr.telegram_id IS NOT NULL) OR ($2='case_ready' AND c.telegram_id IS NOT NULL AND COALESCE(cc.status,'none')<>'paid' AND r.qualified_count>=3 AND (c.opened_at+INTERVAL '7 days'>NOW() OR cc.status='review')) OR COALESCE(cc.status,'none')=$2)
     ORDER BY (pw.id IS NOT NULL) DESC,(tr.telegram_id IS NOT NULL) DESC,(cc.status='review') DESC NULLS LAST,tr.requested_at DESC NULLS LAST,cc.submitted_at DESC NULLS LAST,u.created_at DESC,u.telegram_id DESC
-    LIMIT 51 OFFSET $3`,[q,filter,offset,TEST_BYPASS_REFERRALS]);
-  return {stats,users:rows.slice(0,50).map(u=>({...u,case_referral_count:caseReferralCount(Number(u.qualified_count)),test_referrals_bypassed:TEST_BYPASS_REFERRALS})),has_more:rows.length>50,test_referrals_bypassed:TEST_BYPASS_REFERRALS};
+    LIMIT 51 OFFSET $3`,[q,filter,offset]);
+  return {stats,users:rows.slice(0,50).map(u=>({...u,case_referral_count:Number(u.qualified_count),test_referrals_bypassed:false})),has_more:rows.length>50,test_referrals_bypassed:false};
 }));
 app.post('/api/admin/decision',requireTelegram,requireAdmin,transaction(async(client,req)=>{
   const actor=String(req.telegram.user.id);
@@ -510,7 +508,7 @@ app.post('/api/admin/decision',requireTelegram,requireAdmin,transaction(async(cl
   if(action==='queue'){
     if(old.status==='review') return {claim:old};
     if(old.status==='paid'||!c.active) throw apiError(409,'Кейс уже начислен или срок истёк');
-    if(!TEST_BYPASS_REFERRALS&&(await qualifiedReferrals(client,id))<FREE_REFERRALS) throw apiError(409,'Необходимо три подтверждённых друга');
+    if((await qualifiedReferrals(client,id))<FREE_REFERRALS) throw apiError(409,'Необходимо три подтверждённых друга');
     await client.query("INSERT INTO case_claims(telegram_id,status,submitted_at) VALUES($1,'review',NOW()) ON CONFLICT(telegram_id) DO UPDATE SET status='review',submitted_at=NOW(),note='',revision=case_claims.revision+1",[id]);
     await claimEvent(client,id,actor,'admin_queue');
     return {claim:await getClaim(client,id)};
@@ -518,7 +516,7 @@ app.post('/api/admin/decision',requireTelegram,requireAdmin,transaction(async(cl
   if(action==='rework'&&old.status!=='review') throw apiError(409,'Сначала отправь заявку на проверку');
   if(action==='approve'&&old.status!=='review'&&!c.active) throw apiError(409,'Срок кейса истёк; можно подтвердить задание отдельно для вывода');
   if(action==='approve'){
-    if(!TEST_BYPASS_REFERRALS&&(await qualifiedReferrals(client,id))<FREE_REFERRALS) throw apiError(409,'Недостаточно подтверждённых друзей');
+    if((await qualifiedReferrals(client,id))<FREE_REFERRALS) throw apiError(409,'Недостаточно подтверждённых друзей');
     if(old.status==='none') await client.query("INSERT INTO case_claims(telegram_id,status) VALUES($1,'task')",[id]);
     if(!old.verified_task_credit_id){
       const existing=await availableTaskCredit(client,id);
@@ -607,13 +605,13 @@ async function verifyTask(client,id,actor,offer) {
   // never create a second credit for the same completed task.
   const wallet=await getWallet(client,id);
   if(wallet.withdraw_unlocked)return false;
-  if(!offer)throw apiError(400,'Укажи название фактически выполненного задания');
+  offer=offer||DEFAULT_VERIFIED_OFFER;
   const {rows:[credit]}=await client.query(
     'INSERT INTO task_credits(telegram_id,offer,verified_by) VALUES($1,$2,$3) RETURNING id',
     [id,offer,actor]
   );
   await client.query('DELETE FROM task_requests WHERE telegram_id=$1',[id]);
-  await enqueueNotice(client,id,'FREE PACK: задание «'+offer+'» подтверждено. Оно даёт право на одну заявку на вывод. После фактической выплаты для следующего вывода потребуется новое задание.');
+  await enqueueNotice(client,id,'FREE PACK: выполненное задание подтверждено. Оно даёт право на одну заявку на вывод. После фактической выплаты для следующего вывода потребуется новое задание.');
   return credit;
 }
 async function enqueueNotice(client,id,message) {
