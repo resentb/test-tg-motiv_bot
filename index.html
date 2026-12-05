@@ -267,14 +267,14 @@ body{background:radial-gradient(78% 34% at 50% 0%,#273b12 0%,#10180d 48%,transpa
           <div><h3>Забери свой выигрыш</h3><p>Пригласи трёх друзей и выполни персональное задание менеджера. После проверки твой выигрыш будет начислен на баланс.</p></div>
         </div>
       </div>
-      <div class="promo-time"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>7 дней на выполнение условий кейса</span></div>
+      <div class="promo-time"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>3 дня (72 часа) на выполнение условий кейса</span></div>
     </div>
     <button class="btn" id="open">Открыть бесплатно</button>
     <details class="promo-details">
       <summary>Подробные условия программы</summary>
       <ul>
         <li>Кейс бесплатный. В нём звёзды <svg class="ts"><use href="#tgstar"/></svg> от 100 до 700: 100, 200, 300, 400, 500, 600 и 700 звёзд. Все семь вариантов равновероятны (1 из 7). Других призов в ленте нет.</li>
-        <li>Для получения выигрыша за 7 дней пригласи трёх друзей, которые подпишутся на канал и откроют кейс, и выполни персональное партнёрское задание менеджера. После проверки менеджер начислит приз. Подтверждённое задание также даёт право на одну заявку на вывод.</li>
+        <li>Для получения выигрыша за 3 дня (72 часа; для ранее открытых кейсов сохраняется прежний срок) пригласи трёх друзей, которые подпишутся на канал и откроют кейс, и выполни персональное партнёрское задание менеджера. После проверки менеджер начислит приз. Подтверждённое задание также даёт право на одну заявку на вывод.</li>
         <li>Реферальный заработок: с четвёртого подтверждённого друга начисляется по 30 звёзд за каждого. Каждая заявка на вывод требует отдельного нового задания. Одно подтверждённое задание нельзя использовать повторно.</li>
         <li>Задания могут включать оформление дебетовой или бизнес-карты, регистрацию или авторизацию на сайте партнёра, а также другие предложения. Если предложение связано с МФО или иным финансовым продуктом, до согласия пользователь получает информацию о стоимости, процентах, сроках и обязательствах.</li>
         <li>WinlineR может получать партнёрское вознаграждение от организаций и направлять его часть на награды участникам. Не передавайте третьим лицам пароли, СМС-коды и доступ к банковским аккаунтам.</li>
@@ -471,7 +471,7 @@ body{background:radial-gradient(78% 34% at 50% 0%,#273b12 0%,#10180d 48%,transpa
 
 <script>
 /* ===== Настройки ===== */
-const CFG={bot:'WinlinerAppBot',mgr:'https://t.me/WinlineR_Support',days:7,
+const CFG={bot:'WinlinerAppBot',mgr:'https://t.me/WinlineR_Support',days:3,
   balance:null, /* Серверный баланс: подтверждённые выигрыши и реферальные начисления. */
   wdText:'Добрый день! Хочу оформить заявку на вывод звёзд с баланса FREE PACK.',
   taskText:'Добрый день! Хочу получить новое персональное партнёрское задание для следующего вывода звёзд FREE PACK. Подскажите, пожалуйста, доступные предложения и их условия.',
@@ -631,6 +631,8 @@ function openMgr(text){
 
 /* ===== Приглашённые друзья: только серверное подтверждение ===== */
 let referralStatus={friends:[],qualified_count:0,available:false};
+function caseDurationDays(value){return value===3||value===7?value:7}
+function caseDeadline(){return st.ts+caseDurationDays(st.duration_days)*864e5}
 function effectiveCaseReferrals(){return referralStatus.qualified_count}
 let friendsLoading=false;
 function syncReferralEarnings(data=null){
@@ -718,7 +720,7 @@ function syncReferralRequirement(){
   if(!first||!second)return;
   const qualified=referralStatus.available&&effectiveCaseReferrals()>=3;
   const status=claim.status;
-  const expired=!!st.ts&&Date.now()>=st.ts+CFG.days*864e5;
+  const expired=!!st.ts&&Date.now()>=caseDeadline();
   first.checked=qualified||status==='paid';
   second.checked=status==='paid'||claim.task_verified===true;
   first.disabled=second.disabled=true;
@@ -792,6 +794,7 @@ async function openCase(){
     if(data.already_opened){
   st.prize=prize;
   st.ts=data.opened_at?Date.parse(data.opened_at):Date.now();
+  st.duration_days=caseDurationDays(data.duration_days);
   if(!Number.isFinite(st.ts))st.ts=Date.now();
   save();
   busy=false;
@@ -819,7 +822,7 @@ async function openCase(){
     const fin=()=>{
       if(done)return;
       done=true;
-      finish(prize,data.opened_at);
+      finish(prize,data.opened_at,data.duration_days);
     };
 
     reel.addEventListener('transitionend',fin,{once:true});
@@ -840,9 +843,9 @@ function renderWin(){
 }
 $('#wonNext').onclick=()=>{if(st.prize)render3();};
 
-function finish(prize,openedAt){
+function finish(prize,openedAt,durationDays){
   const ts=openedAt?Date.parse(openedAt):Date.now();
-  st={...st,prize,ts:Number.isFinite(ts)?ts:Date.now(),checks:[false,false],taskRequested:false,submitted:null};
+  st={...st,prize,ts:Number.isFinite(ts)?ts:Date.now(),duration_days:caseDurationDays(durationDays),checks:[false,false],taskRequested:false,submitted:null};
   busy=false;save();refresh();
   if(currentView==='cases'){
     renderWin();
@@ -871,13 +874,13 @@ async function claimAction(path,openChat=false){
   finally{claimBusy=false;refresh();syncReferralRequirement();loadFriends({silent:true});}
 }
 function managerRequestText(){
-  const initial=st.prize&&claim.status!=='paid'&&!claim.task_verified&&Date.now()<st.ts+CFG.days*864e5;
+  const initial=st.prize&&claim.status!=='paid'&&!claim.task_verified&&Date.now()<caseDeadline();
   return initial?'Добрый день! Хочу получить персональное задание для получения первоначального выигрыша FREE PACK. Подскажите доступные предложения и их условия.':CFG.taskText;
 }
 function contactTaskManager(){openMgr(managerRequestText()+' Мой Telegram ID: '+TELEGRAM_USER_ID)}
 function openCaseConditions(){go('cases');if(st.prize&&!busy)render3()}
 function canCreateCaseTaskRequest(){
-  const expired=!!st.ts&&Date.now()>=st.ts+CFG.days*864e5;
+  const expired=!!st.ts&&Date.now()>=caseDeadline();
   return claimAvailable&&!expired&&!claimBusy&&!claim.task_verified&&!wallet.withdraw_unlocked&&!(wallet.reserved>0)&&!wallet.task_request_pending&&!['review','paid'].includes(claim.status);
 }
 $('#task').onclick=()=>{if($('#task').disabled)return;if(canCreateCaseTaskRequest())claimAction('/task/request',true);else contactTaskManager()};
@@ -896,7 +899,7 @@ function caseTimerText(left,status){
 function tick(){
   clearTimeout(tick.t);
   if(!st.prize||($('#s3').hidden&&$('#s6').hidden))return;
-  const left=st.ts+CFG.days*864e5-Date.now();
+  const left=caseDeadline()-Date.now();
   const text=caseTimerText(left,claim.status);
   $('#timer').textContent=text;
   $('#wonTimer').textContent=text;
@@ -949,7 +952,7 @@ function renderTasks(){
   const box=$('#taskState'),button=$('#taskRequest');
   if(!box||!button)return;
   const friends=referralStatus.available?Math.min(3,effectiveCaseReferrals()):'—';
-  const activeCase=!!st.prize&&claim.status!=='paid'&&Date.now()<st.ts+CFG.days*864e5;
+  const activeCase=!!st.prize&&claim.status!=='paid'&&Date.now()<caseDeadline();
   let title='Получи персональное задание',note='Менеджер сообщит партнёра, необходимые действия, вознаграждение и условия до согласия.',badge='ЗАДАНИЯ',label='Получить задание у менеджера',action=()=>claimAction('/task/request',true),disabled=claimBusy;
   if(!claimAvailable||!referralStatus.available){
     title='Загружаем статус';note='Проверяем данные на сервере.';badge='ПРОВЕРКА';label='Обновить статус';action=()=>loadFriends();disabled=!inTG||friendsLoading;
@@ -1151,10 +1154,12 @@ async function initApp(){
 
         st.prize={n:pv+' звёзд',v:pv};
         st.ts=data.opened_at?Date.parse(data.opened_at):Date.now();
+  st.duration_days=caseDurationDays(data.duration_days);
         if(!Number.isFinite(st.ts))st.ts=Date.now();
       }else{
         delete st.prize;
         delete st.ts;
+        delete st.duration_days;
         delete st.submitted;
         applyClaim(null);
         st.checks=[false,false];
