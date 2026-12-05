@@ -315,10 +315,9 @@ body{background:radial-gradient(78% 34% at 50% 0%,#273b12 0%,#10180d 48%,transpa
     <ul class="steps claim-steps" id="steps"></ul>
     <div class="btns">
       <button class="btn" id="copy">Пригласить друга</button>
-      <button class="btn gold" id="task">Получить задание у менеджера</button>
+      <button class="btn gold" id="task">Получить задание</button>
       <button class="btn alt" id="done" disabled>Отправить на проверку</button>
       <p class="fine" id="claimNote" role="status"></p>
-      <button class="btn alt" id="caseContactManager">Связаться с менеджером</button>
     </div>
     <details class="promo-details">
       <summary>Подробные условия получения звёзд</summary>
@@ -748,8 +747,8 @@ function syncReferralRequirement(){
   $('#taskProgress').textContent=status==='paid'||claim.task_verified?'Подтверждено менеджером':wallet.task_request_pending?'Ожидает нового задания менеджера':wallet.withdraw_unlocked?'Есть подтверждённое задание для вывода':!claimAvailable?'Проверяем статус…':({none:'Получи задание у менеджера',task:'Выполни задание',review:'Ожидает проверки менеджером',rework:'Требуется доработка'})[status];
   $('#done').disabled=['review','paid'].includes(status)||!(claimAvailable&&qualified&&(['task','rework'].includes(status)||(status==='none'&&wallet.withdraw_unlocked)||claim.task_verified===true)&&!expired&&!claimBusy);
   $('#done').textContent=({review:'Ожидает проверки',paid:'Выигрыш начислен',rework:'Отправить повторно'})[status]||'Отправить на проверку';
-  $('#task').disabled=!claimAvailable||expired||claimBusy||claim.task_verified||wallet.withdraw_unlocked||wallet.reserved>0||['review','paid'].includes(status);
-  $('#task').textContent=claim.task_verified?'Задание подтверждено':wallet.task_request_pending?'Получить задание':'Получить задание у менеджера';
+  $('#task').disabled=claimBusy;
+  $('#task').textContent='Получить задание';
   $('#claimNote').textContent=!claimAvailable?'Статус загружается с сервера.':status==='paid'?'Выигрыш начислен на баланс!':status==='review'?'Заявка отправлена. Менеджер проверит выполнение задания.':status==='rework'?(claim.note||'Уточни детали у менеджера.'):'Отправляй заявку только после выполнения задания. Галочку поставит менеджер после проверки.';
 }
 async function apiRequest(path,body){
@@ -897,11 +896,14 @@ function managerRequestText(){
 }
 function contactTaskManager(){openMgr(managerRequestText()+' Мой Telegram ID: '+TELEGRAM_USER_ID)}
 function openCaseConditions(){go('cases');if(st.prize&&!busy)render3()}
-$('#task').onclick=()=>{if(!$('#task').disabled){if(wallet.task_request_pending)contactTaskManager();else claimAction('/task/request',true)}};
+function canCreateCaseTaskRequest(){
+  const expired=!!st.ts&&Date.now()>=st.ts+CFG.days*864e5;
+  return claimAvailable&&!expired&&!claimBusy&&!claim.task_verified&&!wallet.withdraw_unlocked&&!(wallet.reserved>0)&&!wallet.task_request_pending&&!['review','paid'].includes(claim.status);
+}
+$('#task').onclick=()=>{if($('#task').disabled)return;if(canCreateCaseTaskRequest())claimAction('/task/request',true);else contactTaskManager()};
 $('#taskRequest').onclick=()=>{if(!$('#taskRequest').disabled)claimAction('/task/request',true)};
 $('#taskToBalance').onclick=()=>go('balance');
 $('#done').onclick=()=>{if(!$('#done').disabled)claimAction('/claim/submit')};
-$('#caseContactManager').onclick=()=>openTG(CFG.mgr);
 function tick(){
   const left=st.ts+CFG.days*864e5-Date.now(),el=$('#timer');
   clearTimeout(tick.t);
