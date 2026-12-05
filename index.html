@@ -374,7 +374,7 @@ body{background:radial-gradient(78% 34% at 50% 0%,#273b12 0%,#10180d 48%,transpa
       <div class="section-kicker">КАК ЭТО РАБОТАЕТ</div>
       <div class="task-step"><span>01</span><div><strong>Получи предложение</strong><p>Менеджер сообщит партнёра, необходимые действия и вознаграждение до выполнения задания.</p></div></div>
       <div class="task-step"><span>02</span><div><strong>Выполни задание</strong><p>Участие добровольное. Выполняй только те условия, которые тебе подходят.</p></div></div>
-      <div class="task-step"><span>03</span><div><strong>Отправь на проверку</strong><p>После проверки менеджер обновит статус и начислит положенную награду.</p></div></div>
+      <div class="task-step"><span>03</span><div><strong>Отправь на проверку</strong><p>После проверки менеджер обновит статус. Подтверждённое задание даст право на одну заявку на вывод.</p></div></div>
       <button class="btn gold" id="taskRequest">Получить задание у менеджера</button>
       <p class="fine">Не передавай третьим лицам пароли, PIN-коды, CVV/CVC и коды из СМС.</p>
     </div>
@@ -972,6 +972,8 @@ function renderBalance(){
     button.disabled=withdrawBusy;button.textContent='Вывести звёзды';button.onclick=requestWithdrawal;
   }else if(wallet.reserved>0||wallet.task_request_pending){
     button.disabled=true;button.textContent=wallet.reserved>0?'Заявка обрабатывается':'Ожидай задание менеджера';button.onclick=null;
+  }else if(!st.prize&&!(Number(CFG.balance)>0)){
+    button.disabled=false;button.textContent='Открыть FREE PACK';button.onclick=()=>go('cases');
   }else{
     button.disabled=false;button.textContent='Получить задание';button.onclick=()=>go('tasks');
   }
