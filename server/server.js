@@ -724,6 +724,90 @@ app.post('/api/admin/adjust-balance',requireTelegram,requireAdmin,transaction(as
   await client.query('INSERT INTO balance_adjustments(telegram_id,actor_id,delta,reason,request_key) VALUES($1,$2,$3,$4,$5)',[id,actor,delta,reason,key]);
   return {wallet:await getWallet(client,id)};
 }));
+
+const PROFILE_TEXT='Реклама: задания и награды — @WinlinerAppBot';
+const BIO_WEEK=7*86400000, BIO_MAX_GAP=30*3600000;
+function matchesProfileBio(bio){return typeof bio==='string'&&/Реклама: задания и награды — @WinlinerAppBot(?![a-z0-9_])/i.test(bio.normalize('NFKC'))}
+function profileDecision(start,last,now,matched){
+  if(!matched)return 'missing';
+  if(!start||!last||now-last>BIO_MAX_GAP)return 'restart';
+  return now-start>=BIO_WEEK?'reward':'continue';
+}
+
+const bioSlots=Number(process.env.PROFILE_TASK_MAX_ACTIVE||0);
+const PROFILE_SLOTS=Number.isSafeInteger(bioSlots)&&bioSlots>0?Math.min(bioSlots,10000):0;
+async function readProfileBio(id){
+  const r=await fetch('https://api.telegram.org/bot'+BOT_TOKEN+'/getChat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:id}),signal:AbortSignal.timeout(8000)});
+  const d=await r.json();
+  if(!r.ok||!d.ok||d.result?.type!=='private'||String(d.result.id)!==id)throw Error('Bio check unavailable');
+  return matchesProfileBio(d.result.bio);
+}
+async function profileState(c,id){
+  const {rows:[p]}=await c.query(`SELECT profile_task_started_at,profile_task_last_check,profile_task_next_check,profile_task_status,
+    COALESCE((SELECT SUM(delta)::int FROM balance_adjustments WHERE telegram_id=$1 AND request_key LIKE 'profile-bio-%'),0) AS earned FROM users WHERE telegram_id=$1`,[id]);
+  return {enabled:PROFILE_SLOTS>0,active:!!p?.profile_task_next_check,status:p?.profile_task_status||'idle',started_at:p?.profile_task_started_at||null,last_check:p?.profile_task_last_check||null,earned:p?.earned||0,text:PROFILE_TEXT,server_time:new Date().toISOString()};
+}
+app.get('/api/profile-task',requireTelegram,requireSubscription,transaction(async(c,req)=>({profile_task:await profileState(c,String(req.telegram.user.id))})));
+app.post('/api/profile-task/start',requireTelegram,requireSubscription,transaction(async(c,req)=>{
+  const id=String(req.telegram.user.id);
+  if(req.body?.adult_consent!==true)throw apiError(400,'Подтверди возраст 18+ и согласие на проверку описания.');
+  await c.query('SELECT pg_advisory_xact_lock(719052,1)');
+  await lockUser(c,id);
+  const p=await profileState(c,id);
+  if(p.active)return {profile_task:p};
+  if(!PROFILE_SLOTS)throw apiError(409,'Набор участников пока закрыт.');
+  const {rows:[n]}=await c.query('SELECT COUNT(*)::int AS n FROM users WHERE profile_task_next_check IS NOT NULL');
+  if(n.n>=PROFILE_SLOTS)throw apiError(409,'Все места заняты. Попробуй позже.');
+  let matched;
+  try{matched=await readProfileBio(id)}catch{throw apiError(503,'Не удалось проверить описание. Открой личный чат с ботом и попробуй позже.')}
+  if(!matched)throw apiError(400,'Текст не найден. Проверь описание и его видимость.');
+  await c.query("UPDATE users SET profile_task_started_at=NOW(),profile_task_last_check=NOW(),profile_task_next_check=NOW()+INTERVAL '12 hours',profile_task_status='active' WHERE telegram_id=$1",[id]);
+  return {profile_task:await profileState(c,id)};
+}));
+app.post('/api/profile-task/stop',requireTelegram,transaction(async(c,req)=>{
+  const id=String(req.telegram.user.id);await lockUser(c,id);
+  await c.query("UPDATE users SET profile_task_started_at=NULL,profile_task_last_check=NULL,profile_task_next_check=NULL,profile_task_status='idle' WHERE telegram_id=$1",[id]);
+  return {profile_task:await profileState(c,id)};
+}));
+async function checkProfileTask(c,id){
+  const {rows:[p]}=await c.query('SELECT profile_task_started_at,profile_task_last_check,profile_task_next_check FROM users WHERE telegram_id=$1 FOR UPDATE',[id]);
+  if(!p?.profile_task_next_check||+new Date(p.profile_task_next_check)>Date.now())return;
+  let matched;
+  try{matched=await readProfileBio(id)}catch{
+    await c.query("UPDATE users SET profile_task_next_check=NOW()+INTERVAL '1 hour',profile_task_status='retry' WHERE telegram_id=$1",[id]);return;
+  }
+  const now=Date.now(),start=p.profile_task_started_at?+new Date(p.profile_task_started_at):0,last=p.profile_task_last_check?+new Date(p.profile_task_last_check):0;
+  const decision=profileDecision(start,last,now,matched);
+  if(decision==='missing'){
+    await c.query("UPDATE users SET profile_task_started_at=NULL,profile_task_last_check=NULL,profile_task_next_check=NOW()+INTERVAL '12 hours',profile_task_status='missing' WHERE telegram_id=$1",[id]);return;
+  }
+  if(decision==='reward'){
+    const key='profile-bio-'+id+'-'+start;
+    const r=await c.query("INSERT INTO balance_adjustments(telegram_id,actor_id,delta,reason,request_key) VALUES($1,0,50,'WinlineR в профиле: 7 дней',$2) ON CONFLICT(request_key) DO NOTHING RETURNING id",[id,key]);
+    if(r.rowCount)await enqueueNotice(c,id,'WinlineR: +50 ⭐ за размещение в профиле! Начался новый 7-дневный период.');
+  }
+  if(decision==='reward'||decision==='restart'){
+    await c.query("UPDATE users SET profile_task_started_at=NOW(),profile_task_last_check=NOW(),profile_task_next_check=NOW()+INTERVAL '12 hours',profile_task_status='active' WHERE telegram_id=$1",[id]);
+  }else{
+    await c.query("UPDATE users SET profile_task_last_check=NOW(),profile_task_next_check=LEAST(NOW()+INTERVAL '12 hours',profile_task_started_at+INTERVAL '168 hours'),profile_task_status='active' WHERE telegram_id=$1",[id]);
+  }
+}
+let profileWorkerBusy=false;
+async function runProfileChecks(){
+  if(profileWorkerBusy||!BOT_TOKEN)return;
+  profileWorkerBusy=true;
+  try{
+    const {rows}=await pool.query('SELECT telegram_id FROM users WHERE profile_task_next_check<=NOW() ORDER BY profile_task_next_check LIMIT 25');
+    for(const row of rows){
+      let c;
+      try{c=await pool.connect();await c.query('BEGIN');await checkProfileTask(c,String(row.telegram_id));await c.query('COMMIT')}
+      catch(e){if(c)await c.query('ROLLBACK').catch(()=>{});console.error('Profile reward check failed')}
+      finally{if(c)c.release()}
+    }
+  }catch{console.error('Profile reward worker failed')}
+  finally{profileWorkerBusy=false}
+}
+
 async function walletHistory(client,id){
   const {rows}=await client.query(`WITH ranked AS (
     SELECT r.invited_id,c.opened_at,ROW_NUMBER() OVER(ORDER BY c.opened_at,r.invited_id) AS n
@@ -731,7 +815,7 @@ async function walletHistory(client,id){
   ) SELECT * FROM (
     SELECT opened_at AS at,'Реферал' AS kind,30 AS stars,'Начислено' AS status,'ID друга: '||invited_id::text AS note FROM ranked WHERE n>3
     UNION ALL SELECT COALESCE(reviewed_at,requested_at),'Выигрыш',credited_stars,'Начислено','' FROM case_claims WHERE telegram_id=$1 AND status='paid'
-    UNION ALL SELECT created_at,'Корректировка',delta,'Выполнено',reason FROM balance_adjustments WHERE telegram_id=$1
+    UNION ALL SELECT created_at,CASE WHEN request_key LIKE 'profile-bio-%' THEN 'Профиль' ELSE 'Корректировка' END,delta,'Выполнено',reason FROM balance_adjustments WHERE telegram_id=$1
     UNION ALL SELECT COALESCE(decided_at,created_at),'Вывод',CASE WHEN status='rejected' THEN 0 ELSE -stars END,CASE status WHEN 'pending' THEN 'Зарезервировано' WHEN 'paid' THEN 'Выплачено' ELSE 'Отменено (резерв снят)' END,'Сумма заявки: '||stars::text||' ⭐. '||note FROM withdrawals WHERE telegram_id=$1
     UNION ALL SELECT verified_at,'Задание',0,'Подтверждено',offer FROM task_credits WHERE telegram_id=$1
   ) history ORDER BY at DESC LIMIT 100`,[id]);
@@ -759,6 +843,8 @@ async function startServer() {
       console.log('FREE PACK API listening on port ' + PORT);
       setInterval(sendNotices,15000).unref();
       sendNotices();
+      setInterval(runProfileChecks,60000).unref();
+      runProfileChecks();
     });
   } catch (error) {
     console.error('Database schema initialization failed:', error);
